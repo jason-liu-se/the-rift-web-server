@@ -29,8 +29,8 @@ afterAll(stopDatabase);
 
 // From src/config/caching.ts: what browsers and what Cloudflare may keep.
 const VERSIONED = {
-	"cache-control": "public, max-age=300",
-	"cdn-cache-control": "public, max-age=86400"
+	"cache-control": "public, max-age=300, immutable",
+	"cdn-cache-control": "public, max-age=31536000"
 };
 
 const VERSION = 1763500000000;

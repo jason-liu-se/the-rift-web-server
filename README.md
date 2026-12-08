@@ -96,7 +96,7 @@ scheduled). `tags=a,b` keeps images with every tag, written lowercase, unique,
 and sorted (`400` otherwise, so one filter has one cache entry).
 
 Content reads (`/news` to `/maps/seasons`) also take `v`, the current `version`:
-only responses for it are cached (a day at Cloudflare's edge), and an edit
+only responses for it are cached (a year at Cloudflare's edge), and an edit
 changes it, so it shows on the next page load. `/news` and `/news/count` also
 need `dv`, the news detail version, so scheduled posts show on their date.
 Without `v`, they're never cached
@@ -212,9 +212,10 @@ them there. Every saved image URL must start with a prefix in
 `collections`: each gallery's `slug` and `title`), `downloads` (`items`, plus
 `collections`), `maps` (`seasons`), `auth` (`accessGrants`), `content` (`meta`:
 the content version), and `editor` (`drafts`: editors' unpublished work, private
-to each). Add content directly, then set the `contentVersion` document's
-`version` to any new whole number (e.g. the current time in ms) so the edit
-shows at once. See [database.md](./.claude/rules/database.md).
+to each). Edit content through the admin pages. To edit it directly instead,
+also set the `contentVersion` document's `version` to any new whole number (e.g.
+the current time in ms), or the edge keeps serving the old content. See
+[database.md](./.claude/rules/database.md).
 
 **Redis:** one hash per login session, key `session:<session ID>`, expiring with
 the session; fields in

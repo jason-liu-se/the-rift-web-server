@@ -11,7 +11,9 @@ import {
 // keep a response longer than browsers.
 const CDN_CACHE_CONTROL = "CDN-Cache-Control";
 
-const BROWSER_POLICY = `public, max-age=${VERSIONED_CACHE.browserSeconds}`;
+// immutable: a versioned URL's content never changes, so browsers needn't
+// revalidate it while fresh, even on reload. Cloudflare ignores it.
+const BROWSER_POLICY = `public, max-age=${VERSIONED_CACHE.browserSeconds}, immutable`;
 const EDGE_POLICY = `public, max-age=${VERSIONED_CACHE.edgeSeconds}`;
 
 // The rate limiters' per-caller headers (budget left, partition key), which
