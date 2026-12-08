@@ -10,9 +10,8 @@ export interface CachePolicy {
 
 // Only a read sending the current content version (`?v=`) is cached, under
 // it. An edit changes the version, and so the URL, so this content never goes
-// stale. The edge day still bounds how long an edit made in MongoDB without
-// updating the version takes to show.
+// stale: the edge keeps it a year (Cloudflare evicts unused copies sooner).
 export const VERSIONED_CACHE: CachePolicy = {
 	browserSeconds: 300,
-	edgeSeconds: 24 * 60 * 60
+	edgeSeconds: 365 * 24 * 60 * 60
 };

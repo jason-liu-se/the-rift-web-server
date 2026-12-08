@@ -184,7 +184,7 @@ can forget it:
 
 | `v`                          | Response                                                          |
 | ---------------------------- | ----------------------------------------------------------------- |
-| The current version          | `VERSIONED_CACHE`: a day at the edge                              |
+| The current version          | `VERSIONED_CACHE`: a year at the edge, `immutable` in browsers    |
 | Any other number, or missing | Current content, `no-store` (made-up values can't fill the cache) |
 | Not digits                   | `400`                                                             |
 
@@ -199,8 +199,8 @@ first read.
 ##### Detail versions
 
 A scheduled news post goes live on its date without a write, so `v` alone would
-keep it hidden for up to a day. Areas registered in
-`src/helpers/detail-versions.ts` (only `news`) also have a detail version,
+keep it hidden until the next edit (the edge keeps it a year). Areas registered
+in `src/helpers/detail-versions.ts` (only `news`) also have a detail version,
 `GET /content/version/:area` (never cached, `404` for an unknown area), which
 callers send as `?dv=` with `v` on that area's routes. `cacheByContentVersion`
 caches them only when both are current; otherwise they're current content with
@@ -217,7 +217,7 @@ no `Set-Cookie`, nothing from the session, and CORS headers that don't vary by
 caches only what its Cache Rule allows, and the rule defers to these headers
 (the README's "Behind Cloudflare"). After editing content directly in MongoDB,
 change the version by hand too (the README's "Data"); otherwise the edit shows
-once the edge and browser copies expire, or after purging Cloudflare's cache.
+only once Cloudflare evicts its copy (up to a year), or after purging its cache.
 
 ## Sessions
 
