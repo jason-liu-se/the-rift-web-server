@@ -1,14 +1,16 @@
 // Redis access: the connection and every command. Holds one hash per login
-// session, keyed by its random ID; src/auth/refresh-tokens.ts decides what
-// goes in it. Command errors propagate to the caller; the app's error handler
-// turns them into 500 responses.
+// session, keyed by its random ID (src/auth/refresh-tokens.ts decides what
+// goes in it), and the keep-alive key. Session command errors propagate to the
+// caller; the app's error handler turns them into 500 responses.
 import { createClient } from "redis";
 import {
 	MAX_RECONNECT_DELAY_MS,
-	RECONNECT_BASE_DELAY_MS
+	RECONNECT_BASE_DELAY_MS,
+	REDIS_KEEP_ALIVE_INTERVAL_MS
 } from "../config/timeouts.ts";
 
 const SESSION_PREFIX = "session:";
+const KEEP_ALIVE_KEY = "keep-alive";
 
 /** A session's stored fields, as Redis returns them. */
 export type SessionFields = Record<string, string>;
@@ -58,6 +60,7 @@ return {"reused", discordUserId}
 `;
 
 let client: ReturnType<typeof createClient> | undefined;
+let keepAliveTimer: NodeJS.Timeout | undefined;
 
 function connectedClient(): ReturnType<typeof createClient> {
 	if (!client) {
@@ -90,10 +93,24 @@ export async function connect(url: string): Promise<void> {
 	});
 	await client.connect();
 	hasConnected = true;
+	keepAliveTimer = setInterval(
+		() => void writeKeepAlive(),
+		REDIS_KEEP_ALIVE_INTERVAL_MS
+	);
 	console.log("Connected to Redis");
 }
 
+// A write, not a PING: Redis Cloud counts only reads and writes as activity.
+async function writeKeepAlive(): Promise<void> {
+	try {
+		await connectedClient().set(KEEP_ALIVE_KEY, new Date().toISOString());
+	} catch (error) {
+		console.error("ERROR: Redis keep-alive:", error);
+	}
+}
+
 export async function disconnect(): Promise<void> {
+	clearInterval(keepAliveTimer);
 	await client?.close();
 	client = undefined;
 	console.log("Disconnected from Redis");

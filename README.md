@@ -219,7 +219,10 @@ the current time in ms), or the edge keeps serving the old content. See
 
 **Redis:** one hash per login session, key `session:<session ID>`, expiring with
 the session; fields in
-[`src/auth/refresh-tokens.ts`](./src/auth/refresh-tokens.ts).
+[`src/auth/refresh-tokens.ts`](./src/auth/refresh-tokens.ts). The server also
+rewrites a `keep-alive` key every `REDIS_KEEP_ALIVE_INTERVAL_MS`
+([`src/config/timeouts.ts`](./src/config/timeouts.ts)), since free Redis hosts
+delete inactive databases.
 
 ## Project structure
 
