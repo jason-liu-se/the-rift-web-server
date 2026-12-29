@@ -34,7 +34,7 @@
 //   GET /auth/discord            302 to Discord; Discord's callback then
 //                                redirects to the website's /admin, or to
 //                                /admin/login?error=LoginErrorCode
-//   any error (400, 401, 404, 500)  ErrorResponse; 409 is ConflictResponse
+//   any error (400, 401, 404, 424, 500)  ErrorResponse; 409 is ConflictResponse
 //
 // Public reads return only public content: visible, in a visible collection
 // (a hidden or missing one is 404), and for news, dated now or earlier.
@@ -417,8 +417,9 @@ export interface ImageUploadResponse {
 }
 
 // Site analytics: GET /editor/analytics with an AnalyticsQuery
-// (api-requests.ts) answers SiteAnalytics, from Cloudflare Web Analytics. The
-// admin pages and known bots are left out.
+// (api-requests.ts) answers SiteAnalytics, from Cloudflare Web Analytics, or 424
+// (ErrorResponse) when Cloudflare fails. The admin pages and known bots are
+// left out.
 
 export interface AnalyticsCounts {
 	/** Page views that came from another site or a direct link. */

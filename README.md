@@ -260,6 +260,6 @@ test/             Test helpers
 | ---------------------------- | ----------------------------------------------------- |
 | Exits on startup             | The listed `.env` variables; MongoDB and Redis are up |
 | `404` for a gallery/download | Its slug is in the database's `collections`           |
-| `500` errors                 | The server console                                    |
+| `500` and `424` errors       | The server console                                    |
 | `403` on a POST              | `Origin` is exactly `FRONTEND_URL`                    |
 | Login fails                  | The `error` code on `/admin/login` and the console    |
