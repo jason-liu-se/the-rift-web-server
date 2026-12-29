@@ -6,6 +6,7 @@ import { ConflictError } from "../errors/conflict-error.ts";
 import { ForbiddenError } from "../errors/forbidden-error.ts";
 import { NotFoundError } from "../errors/not-found-error.ts";
 import { UnauthorizedError } from "../errors/unauthorized-error.ts";
+import { CloudflareApiError } from "../managers/cloudflare.ts";
 import { forbidCaching } from "./cache-control.ts";
 import { UnsupportedMediaTypeError } from "../errors/unsupported-media-type-error.ts";
 
@@ -36,7 +37,8 @@ const BODY_ERROR_MESSAGES: Readonly<Record<number, string>> = {
 // 413, 415) and BadRequestError (400).
 // UnauthorizedError means nobody is logged in (401), ForbiddenError means it's
 // refused whoever asks (403), and NotFoundError means the resource doesn't
-// exist (404). Anything else is logged but not exposed (500).
+// exist (404). CloudflareApiError means Cloudflare failed, not this server (424).
+// Anything else is a server fault (500). Both are logged but not exposed.
 export const handleError: ErrorRequestHandler = (error, req, res, next) => {
 	if (res.headersSent) {
 		// Too late to send a JSON error; let Express close the connection.
@@ -110,6 +112,16 @@ export const handleError: ErrorRequestHandler = (error, req, res, next) => {
 	}
 
 	console.error(`ERROR: ${req.method} ${req.originalUrl} failed:`, error);
+
+	// Not a 5xx: the website takes those as the whole API being down, and
+	// Cloudflare replaces an origin's 502 and 504 with its own error page.
+	if (error instanceof CloudflareApiError) {
+		res.status(424).json({
+			error: "ERROR: Cloudflare failed to answer; try again later"
+		});
+		return;
+	}
+
 	res.status(500).json({
 		error: "ERROR: an unexpected server error occurred"
 	});

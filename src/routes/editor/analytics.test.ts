@@ -191,6 +191,11 @@ describe("GET /editor/analytics", () => {
 
 	it.each([
 		[
+			"a network failure",
+			() => Promise.reject(new TypeError("fetch failed")),
+			/request failed/
+		],
+		[
 			"GraphQL errors",
 			() =>
 				Response.json({
@@ -215,17 +220,17 @@ describe("GET /editor/analytics", () => {
 			/unexpected body/
 		]
 	])(
-		"answers a generic 500 for %s, and logs why without the token",
+		"answers a generic 424 for %s, and logs why without the token",
 		async (_failure, response, reason) => {
 			const consoleError = vi
 				.spyOn(console, "error")
 				.mockImplementation(() => undefined);
-			cloudflare.mockResolvedValue(response());
+			cloudflare.mockImplementation(async () => response());
 
-			const res = await getAnalytics().expect(500);
+			const res = await getAnalytics().expect(424);
 
 			expect(res.body).toEqual({
-				error: "ERROR: an unexpected server error occurred"
+				error: "ERROR: Cloudflare failed to answer; try again later"
 			});
 			const logged = consoleError.mock.calls.flat().map(String).join(" ");
 			expect(logged).toMatch(reason);

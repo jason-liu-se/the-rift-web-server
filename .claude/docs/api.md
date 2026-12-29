@@ -42,6 +42,7 @@ The handler in `src/middleware/error-handler.ts` answers `{ "error": string }`:
 | `ConflictError` (`src/errors/`)          | `409`  | Stale revision (with `current`), or a taken slug or season |
 | Body over `JSON_BODY_LIMIT`              | `413`  | Generic                                                    |
 | `UnsupportedMediaTypeError`, bad charset | `415`  | The body must be JSON (UTF-8)                              |
+| `CloudflareApiError` (analytics)         | `424`  | Cloudflare failed; details only logged                     |
 | Rate limit (see [below](#rate-limits))   | `429`  | Try again later (callback: redirect)                       |
 | Anything else, incl. a broken contract   | `500`  | Generic message; details only logged                       |
 
@@ -370,7 +371,9 @@ To change a request or response:
   `/gallery/get-items`), HTTP methods for actions, query parameters for
   filtering and pagination, JSON for every body, including errors.
 - **Status codes match the outcome:** `2xx` only on success, `4xx` for client
-  mistakes, `5xx` for server failures.
+  mistakes, `5xx` for server failures. The exception is `424` when an outside
+  service fails: the website takes any `5xx` as the whole API being down, and
+  Cloudflare replaces an origin's `502` and `504` with its own page.
 - **Error messages** help the caller fix their request without helping an
   attacker probe: a failed sign-in says "invalid email or password", not which
   one was wrong.
