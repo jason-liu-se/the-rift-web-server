@@ -42,6 +42,8 @@ meant to be edited directly.
 | `DISCORD_REDIRECT_URI`           | Yes      | `<this API>/auth/discord/callback`, registered with Discord                                     |
 | `DISCORD_GUILD_ID`               | Yes      | The Rift's Discord server, for role grants                                                      |
 | `IMGBB_API_KEY`                  | Yes      | imgbb API key, for [image uploads](#image-uploads); a secret                                    |
+| `CLOUDFLARE_ANALYTICS_TOKEN`     | Yes      | Cloudflare API token, for [site analytics](#site-analytics); a secret                           |
+| `CLOUDFLARE_ACCOUNT_ID`          | Yes      | The Cloudflare account with the site's Web Analytics                                            |
 | `TRUST_PROXY_HOPS`               | No       | Proxies in front of the server (default `0`), for rate limiting                                 |
 | `BEHIND_CLOUDFLARE_TUNNEL`       | No       | `true` only behind a Cloudflare Tunnel; see [Behind Cloudflare](#behind-cloudflare)             |
 | `READ_RATE_LIMIT_WITHOUT_TUNNEL` | No       | Reads per minute without the tunnel, e.g. in development (default: `src/config/rate-limits.ts`) |
@@ -110,20 +112,21 @@ answers `401` otherwise: public routes are an allow list in
 GET, HEAD, or OPTIONS must send `Origin: <FRONTEND_URL>` (CSRF protection), or
 gets `403`. Request bodies must be JSON (`415` otherwise).
 
-| Endpoint                                                                                        | Query                                                                                                                         | Returns                                                                        |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /editor/news`, `/editor/gallery/images`, `/editor/downloads/items`, `/editor/maps/seasons` | `startIndex`, `limit`, `createdBy`, `lastUpdatedBy`, `status`, `collection`, `q`, `in`, `sort`, `order`; the gallery's `tags` | `{ items, total }`: every item's summary, status, and history                  |
-| `GET /editor/<…>/:id`                                                                           |                                                                                                                               | One whole item, public or not                                                  |
-| `GET /editor/gallery/tags`                                                                      | `q`                                                                                                                           | The tags on every image and the caller's gallery drafts containing `q`, sorted |
-| `GET /editor/gallery/collections`, `/editor/downloads/collections`                              |                                                                                                                               | Every collection, with its item count                                          |
-| `POST /editor/<items>`                                                                          | Body: the fields and a `createId`                                                                                             | `201` with the item (`200` for a repeat)                                       |
-| `PATCH /editor/<items>/:id`, `DELETE /editor/<items>/:id`                                       | Body or query: `startingRevision`                                                                                             | The item, or `204`; `409` with it when stale                                   |
-| `POST`, `PATCH`, `DELETE /editor/<items>/bulk`                                                  | Body: `items` (and `action` for `PATCH`); `POST` for the gallery only                                                         | `{ results }`, one per item                                                    |
-| `POST`, `PATCH /:slug`, `DELETE /:slug` on `/editor/<…>/collections`                            | Body: the fields and a `createId`; or `startingRevision` (body or query)                                                      | The collection (`200` for a repeated create), or `204`                         |
-| `GET /editor/drafts`, `GET /editor/drafts/:id`                                                  | `type`                                                                                                                        | The caller's drafts of items and collections (summaries), or one whole draft   |
-| `PUT /editor/drafts/:id`, `DELETE /editor/drafts/:id`                                           | Body: `type`, `fields`, `startingRevision`                                                                                    | The draft (`201` created), or `204`                                            |
-| `POST /editor/drafts/:id/publish`                                                               | Body: `visible`, `date` (else the draft's), `asNew`                                                                           | The published item or collection                                               |
-| `POST /editor/images`                                                                           | Multipart: `album`, `collection`, `files`                                                                                     | `{ results }`: each file's imgbb URL or error                                  |
+| Endpoint                                                                                        | Query                                                                                                                         | Returns                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /editor/news`, `/editor/gallery/images`, `/editor/downloads/items`, `/editor/maps/seasons` | `startIndex`, `limit`, `createdBy`, `lastUpdatedBy`, `status`, `collection`, `q`, `in`, `sort`, `order`; the gallery's `tags` | `{ items, total }`: every item's summary, status, and history                                                                             |
+| `GET /editor/<…>/:id`                                                                           |                                                                                                                               | One whole item, public or not                                                                                                             |
+| `GET /editor/gallery/tags`                                                                      | `q`                                                                                                                           | The tags on every image and the caller's gallery drafts containing `q`, sorted                                                            |
+| `GET /editor/gallery/collections`, `/editor/downloads/collections`                              |                                                                                                                               | Every collection, with its item count                                                                                                     |
+| `POST /editor/<items>`                                                                          | Body: the fields and a `createId`                                                                                             | `201` with the item (`200` for a repeat)                                                                                                  |
+| `PATCH /editor/<items>/:id`, `DELETE /editor/<items>/:id`                                       | Body or query: `startingRevision`                                                                                             | The item, or `204`; `409` with it when stale                                                                                              |
+| `POST`, `PATCH`, `DELETE /editor/<items>/bulk`                                                  | Body: `items` (and `action` for `PATCH`); `POST` for the gallery only                                                         | `{ results }`, one per item                                                                                                               |
+| `POST`, `PATCH /:slug`, `DELETE /:slug` on `/editor/<…>/collections`                            | Body: the fields and a `createId`; or `startingRevision` (body or query)                                                      | The collection (`200` for a repeated create), or `204`                                                                                    |
+| `GET /editor/drafts`, `GET /editor/drafts/:id`                                                  | `type`                                                                                                                        | The caller's drafts of items and collections (summaries), or one whole draft                                                              |
+| `PUT /editor/drafts/:id`, `DELETE /editor/drafts/:id`                                           | Body: `type`, `fields`, `startingRevision`                                                                                    | The draft (`201` created), or `204`                                                                                                       |
+| `POST /editor/drafts/:id/publish`                                                               | Body: `visible`, `date` (else the draft's), `asNew`                                                                           | The published item or collection                                                                                                          |
+| `POST /editor/images`                                                                           | Multipart: `album`, `collection`, `files`                                                                                     | `{ results }`: each file's imgbb URL or error                                                                                             |
+| `GET /editor/analytics`                                                                         | `days`: `7`, `30` (default), or `90`                                                                                          | Visits and page views: totals (and the previous period's), by day, by page, referrer, country, device, browser, and OS, and between pages |
 
 Errors are `{ "error": string }`. Request types (each endpoint's query and
 body): [`src/contract/api-requests.ts`](./src/contract/api-requests.ts);
@@ -167,6 +170,15 @@ means nobody can log in. Access is checked only at login.
 	"createdAt": { "$date": "2026-11-12T00:00:00Z" }
 }
 ```
+
+## Site analytics
+
+`GET /editor/analytics` reads the website's Cloudflare Web Analytics. Create
+`CLOUDFLARE_ANALYTICS_TOKEN` as a Cloudflare API token with only Account →
+Account Analytics → Read. `CLOUDFLARE_ACCOUNT_ID` is in the dashboard's URL. The
+site and excluded pages are in
+[`src/config/analytics.ts`](./src/config/analytics.ts). Cloudflare samples older
+data, so longer ranges are estimates (`isEstimate`).
 
 ## Behind Cloudflare
 

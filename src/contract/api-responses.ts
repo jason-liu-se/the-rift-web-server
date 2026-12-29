@@ -415,3 +415,52 @@ export type ImageUploadResult =
 export interface ImageUploadResponse {
 	results: ImageUploadResult[];
 }
+
+// Site analytics: GET /editor/analytics with an AnalyticsQuery
+// (api-requests.ts) answers SiteAnalytics, from Cloudflare Web Analytics. The
+// admin pages and known bots are left out.
+
+export interface AnalyticsCounts {
+	/** Page views that came from another site or a direct link. */
+	visits: number;
+	pageViews: number;
+}
+
+export interface AnalyticsBreakdownEntry extends AnalyticsCounts {
+	name: string;
+}
+
+/** Visitors going from one page of the site to another. */
+export interface AnalyticsPageFlow {
+	/** Paths, e.g. `/gallery`; never the same. */
+	from: string;
+	to: string;
+	pageViews: number;
+}
+
+export interface SiteAnalytics {
+	/** Whether the counts are scaled up from a sample, so only approximate. */
+	isEstimate: boolean;
+	totals: AnalyticsCounts;
+	/**
+	 * The same number of days just before, to compare with; zeros when there's
+	 * no data. Often an estimate even when `totals` isn't.
+	 */
+	previousTotals: AnalyticsCounts & { isEstimate: boolean };
+	/** Every day covered, oldest first; `date` is YYYY-MM-DD (UTC). */
+	daily: (AnalyticsCounts & { date: string })[];
+	/** The top paths, e.g. `/gallery`, by page views. */
+	pages: AnalyticsBreakdownEntry[];
+	/** The top other sites' hosts, by visits; `""` is a direct visit. */
+	referrers: AnalyticsBreakdownEntry[];
+	/** The top two-letter country codes, e.g. `CA`, by visits. */
+	countries: AnalyticsBreakdownEntry[];
+	/** `desktop`, `mobile`, ..., by visits. */
+	devices: AnalyticsBreakdownEntry[];
+	/** The top browsers, e.g. `Chrome` or `ChromeMobile`, by visits. */
+	browsers: AnalyticsBreakdownEntry[];
+	/** The top operating systems, e.g. `Windows`, by visits. */
+	operatingSystems: AnalyticsBreakdownEntry[];
+	/** The top moves between two pages, by page views. */
+	pageFlows: AnalyticsPageFlow[];
+}

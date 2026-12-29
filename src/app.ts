@@ -19,6 +19,7 @@ import { sessionMiddleware } from "./middleware/session.ts";
 import { PUBLIC_ROUTES } from "./api/public-routes.ts";
 import { authRouter } from "./routes/auth/auth.ts";
 import { contentRouter } from "./routes/content/content.ts";
+import { analyticsRouter } from "./routes/editor/analytics.ts";
 import { draftsRouter } from "./routes/editor/drafts.ts";
 import { IMAGE_UPLOAD_PATH, imagesRouter } from "./routes/editor/images.ts";
 import { editorCollectionsRouter } from "./routes/editor/collections.ts";
@@ -80,6 +81,7 @@ export function apiRouters(config: AppConfig): Record<string, Router> {
 		"/editor/downloads/items": editorItemsRouter("downloads"),
 		"/editor/maps/seasons": editorItemsRouter("maps"),
 		"/editor/drafts": draftsRouter,
+		"/editor/analytics": analyticsRouter(config),
 		[IMAGE_UPLOAD_PATH]: imagesRouter(config)
 	};
 }

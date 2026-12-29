@@ -168,11 +168,11 @@ drops `CDN-Cache-Control`), so neither is a `404` or `500` from a public read.
 describe one caller's budget. `src/middleware/cache-control.test.ts` fails if a
 public read doesn't mount it, and checks every one handles `v` (below).
 
-The editor's reads (`/editor/*` but drafts and `/editor/gallery/tags`, which
-holds the caller's draft tags) mount `revalidateEveryTime` instead:
-`Cache-Control: private, no-cache`, so a browser keeps a copy but revalidates it
-by the ETag Express sets every time (`304` when unchanged), and nothing shared
-keeps it.
+The editor's reads (`/editor/*` but drafts, `/editor/analytics`, and
+`/editor/gallery/tags`, which holds the caller's draft tags) mount
+`revalidateEveryTime` instead: `Cache-Control: private, no-cache`, so a browser
+keeps a copy but revalidates it by the ETag Express sets every time (`304` when
+unchanged), and nothing shared keeps it.
 
 #### Content versions
 

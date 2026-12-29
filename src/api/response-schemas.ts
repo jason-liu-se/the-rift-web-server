@@ -39,7 +39,8 @@ import type {
 	MapSeason,
 	NewsPost,
 	PaginatedResponse,
-	SessionUser
+	SessionUser,
+	SiteAnalytics
 } from "../contract/api-responses.ts";
 import type { ContentTypeName } from "../types/editor-content.ts";
 
@@ -364,6 +365,36 @@ export const imageUploadResponse = z.toZod<ImageUploadResponse>()(
 				z.object({ name: z.string(), url: z.string() }),
 				z.object({ name: z.string(), error: z.string() })
 			])
+		)
+	})
+);
+
+const analyticsCounts = z.object({
+	visits: z.number(),
+	pageViews: z.number()
+});
+const analyticsBreakdown = z.array(
+	analyticsCounts.extend({ name: z.string() })
+);
+
+export const siteAnalytics = z.toZod<SiteAnalytics>()(
+	z.object({
+		isEstimate: z.boolean(),
+		totals: analyticsCounts,
+		previousTotals: analyticsCounts.extend({ isEstimate: z.boolean() }),
+		daily: z.array(analyticsCounts.extend({ date: z.string() })),
+		pages: analyticsBreakdown,
+		referrers: analyticsBreakdown,
+		countries: analyticsBreakdown,
+		devices: analyticsBreakdown,
+		browsers: analyticsBreakdown,
+		operatingSystems: analyticsBreakdown,
+		pageFlows: z.array(
+			z.object({
+				from: z.string(),
+				to: z.string(),
+				pageViews: z.number()
+			})
 		)
 	})
 );
