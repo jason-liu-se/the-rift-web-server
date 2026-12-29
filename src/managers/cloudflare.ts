@@ -21,6 +21,7 @@ export interface CloudflareConfig {
 
 const GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const NO_COUNTS: AnalyticsCounts = { visits: 0, pageViews: 0 };
 
 export class CloudflareApiError extends Error {
 	constructor(message: string, options?: ErrorOptions) {
@@ -29,19 +30,24 @@ export class CloudflareApiError extends Error {
 	}
 }
 
-// `count` is page views. The site's own pages are never a visit's referrer, so
-// `external` leaves them out.
+// `count` is page views. `external` ones came from outside the site (its own
+// pages are never a visit's referrer), `internal` ones from another of its pages.
 const SITE_ANALYTICS_QUERY = `
 query SiteAnalytics(
 	$accountId: string!
 	$pageLoads: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!
+	$previous: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!
 	$external: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!
+	$internal: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!
 	$days: uint64!
 	$top: uint64!
 ) {
 	viewer {
 		accounts(filter: { accountTag: $accountId }) {
 			totals: rumPageloadEventsAdaptiveGroups(filter: $pageLoads, limit: 1) {
+				count sum { visits } avg { sampleInterval }
+			}
+			previousTotals: rumPageloadEventsAdaptiveGroups(filter: $previous, limit: 1) {
 				count sum { visits } avg { sampleInterval }
 			}
 			daily: rumPageloadEventsAdaptiveGroups(filter: $pageLoads, limit: $days) {
@@ -58,6 +64,15 @@ query SiteAnalytics(
 			}
 			devices: rumPageloadEventsAdaptiveGroups(filter: $pageLoads, limit: $top, orderBy: [sum_visits_DESC]) {
 				count sum { visits } dimensions { name: deviceType }
+			}
+			browsers: rumPageloadEventsAdaptiveGroups(filter: $pageLoads, limit: $top, orderBy: [sum_visits_DESC]) {
+				count sum { visits } dimensions { name: userAgentBrowser }
+			}
+			operatingSystems: rumPageloadEventsAdaptiveGroups(filter: $pageLoads, limit: $top, orderBy: [sum_visits_DESC]) {
+				count sum { visits } dimensions { name: userAgentOs }
+			}
+			pageFlows: rumPageloadEventsAdaptiveGroups(filter: $internal, limit: $top, orderBy: [count_DESC]) {
+				count dimensions { from: refererPath to: requestPath }
 			}
 		}
 	}
@@ -77,24 +92,47 @@ const breakdown = z.array(
 		}))
 );
 
+// One group, or none when nobody visited.
+const totals = z
+	.array(counts.extend({ avg: z.object({ sampleInterval: z.number() }) }))
+	.max(1)
+	.transform(([total]) => ({
+		isEstimate: total !== undefined && total.avg.sampleInterval > 1,
+		...(total ? toCounts(total) : NO_COUNTS)
+	}));
+
+// Reloads and links to the same page aren't moves between pages.
+const pageFlows = z
+	.array(
+		z.object({
+			count: z.number(),
+			dimensions: z.object({ from: z.string(), to: z.string() })
+		})
+	)
+	.transform((groups) =>
+		groups
+			.filter(({ dimensions: { from, to } }) => from !== to)
+			.map(({ count, dimensions }) => ({
+				...dimensions,
+				pageViews: count
+			}))
+	);
+
 const siteAnalyticsResponse = z.object({
 	data: z.object({
 		viewer: z.object({
 			accounts: z.tuple([
 				z.object({
-					// Empty when nobody visited.
-					totals: z
-						.array(
-							counts.extend({
-								avg: z.object({ sampleInterval: z.number() })
-							})
-						)
-						.max(1),
+					totals,
+					previousTotals: totals,
 					daily: breakdown,
 					pages: breakdown,
 					referrers: breakdown,
 					countries: breakdown,
-					devices: breakdown
+					devices: breakdown,
+					browsers: breakdown,
+					operatingSystems: breakdown,
+					pageFlows
 				})
 			])
 		})
@@ -111,21 +149,28 @@ export async function getSiteAnalytics(
 	config: CloudflareConfig,
 	days: number
 ): Promise<SiteAnalytics> {
-	const dates = lastDates(days);
-	const pageLoads = {
-		date_geq: dates[0],
-		date_leq: dates.at(-1),
+	const datesWithPrevious = lastDates(2 * days);
+	const previousDates = datesWithPrevious.slice(0, days);
+	const dates = datesWithPrevious.slice(days);
+	const publicPages = {
 		requestHost: ANALYTICS_HOST,
 		requestPath_notlike: ANALYTICS_EXCLUDED_PATHS,
 		bot: 0
 	};
+	const pageLoads = { ...publicPages, ...datesFilter(dates) };
 	const body = await runGraphqlQuery(
 		config.CLOUDFLARE_ANALYTICS_TOKEN,
 		SITE_ANALYTICS_QUERY,
 		{
 			accountId: config.CLOUDFLARE_ACCOUNT_ID,
 			pageLoads,
+			previous: { ...publicPages, ...datesFilter(previousDates) },
 			external: { ...pageLoads, refererHost_neq: ANALYTICS_HOST },
+			internal: {
+				...pageLoads,
+				refererHost: ANALYTICS_HOST,
+				refererPath_notlike: ANALYTICS_EXCLUDED_PATHS
+			},
 			days,
 			top: ANALYTICS_BREAKDOWN_LIMIT
 		}
@@ -137,26 +182,31 @@ export async function getSiteAnalytics(
 			`Cloudflare sent an unexpected body:\n${z.prettifyError(result.error)}`
 		);
 	}
-	const [{ totals, daily, ...breakdowns }] = result.data.data.viewer.accounts;
-	const [total] = totals;
+	const [account] = result.data.data.viewer.accounts;
+	const { totals, daily, ...rest } = account;
+	const { isEstimate, ...currentTotals } = totals;
 	const countsByDate = new Map(
 		daily.map(({ name, ...dayCounts }) => [name, dayCounts])
 	);
 
 	return {
-		isEstimate: total !== undefined && total.avg.sampleInterval > 1,
-		totals: total ? toCounts(total) : { visits: 0, pageViews: 0 },
+		isEstimate,
+		totals: currentTotals,
 		// Cloudflare leaves out days without page views.
 		daily: dates.map((date) => ({
 			date,
-			...(countsByDate.get(date) ?? { visits: 0, pageViews: 0 })
+			...(countsByDate.get(date) ?? NO_COUNTS)
 		})),
-		...breakdowns
+		...rest
 	};
 }
 
 function toCounts({ count, sum }: z.infer<typeof counts>): AnalyticsCounts {
 	return { visits: sum.visits, pageViews: count };
+}
+
+function datesFilter(dates: readonly string[]) {
+	return { date_geq: dates[0], date_leq: dates.at(-1) };
 }
 
 // The last `days` dates (UTC, YYYY-MM-DD), oldest first, ending today.

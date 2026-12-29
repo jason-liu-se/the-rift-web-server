@@ -430,10 +430,23 @@ export interface AnalyticsBreakdownEntry extends AnalyticsCounts {
 	name: string;
 }
 
+/** Visitors going from one page of the site to another. */
+export interface AnalyticsPageFlow {
+	/** Paths, e.g. `/gallery`; never the same. */
+	from: string;
+	to: string;
+	pageViews: number;
+}
+
 export interface SiteAnalytics {
 	/** Whether the counts are scaled up from a sample, so only approximate. */
 	isEstimate: boolean;
 	totals: AnalyticsCounts;
+	/**
+	 * The same number of days just before, to compare with; zeros when there's
+	 * no data. Often an estimate even when `totals` isn't.
+	 */
+	previousTotals: AnalyticsCounts & { isEstimate: boolean };
 	/** Every day covered, oldest first; `date` is YYYY-MM-DD (UTC). */
 	daily: (AnalyticsCounts & { date: string })[];
 	/** The top paths, e.g. `/gallery`, by page views. */
@@ -444,4 +457,10 @@ export interface SiteAnalytics {
 	countries: AnalyticsBreakdownEntry[];
 	/** `desktop`, `mobile`, ..., by visits. */
 	devices: AnalyticsBreakdownEntry[];
+	/** The top browsers, e.g. `Chrome` or `ChromeMobile`, by visits. */
+	browsers: AnalyticsBreakdownEntry[];
+	/** The top operating systems, e.g. `Windows`, by visits. */
+	operatingSystems: AnalyticsBreakdownEntry[];
+	/** The top moves between two pages, by page views. */
+	pageFlows: AnalyticsPageFlow[];
 }

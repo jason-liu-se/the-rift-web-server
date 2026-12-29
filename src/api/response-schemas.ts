@@ -381,11 +381,21 @@ export const siteAnalytics = z.toZod<SiteAnalytics>()(
 	z.object({
 		isEstimate: z.boolean(),
 		totals: analyticsCounts,
+		previousTotals: analyticsCounts.extend({ isEstimate: z.boolean() }),
 		daily: z.array(analyticsCounts.extend({ date: z.string() })),
 		pages: analyticsBreakdown,
 		referrers: analyticsBreakdown,
 		countries: analyticsBreakdown,
-		devices: analyticsBreakdown
+		devices: analyticsBreakdown,
+		browsers: analyticsBreakdown,
+		operatingSystems: analyticsBreakdown,
+		pageFlows: z.array(
+			z.object({
+				from: z.string(),
+				to: z.string(),
+				pageViews: z.number()
+			})
+		)
 	})
 );
 

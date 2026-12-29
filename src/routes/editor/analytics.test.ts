@@ -44,11 +44,15 @@ function answer(account: object) {
 					accounts: [
 						{
 							totals: [],
+							previousTotals: [],
 							daily: [],
 							pages: [],
 							referrers: [],
 							countries: [],
 							devices: [],
+							browsers: [],
+							operatingSystems: [],
+							pageFlows: [],
 							...account
 						}
 					]
@@ -82,11 +86,18 @@ describe("GET /editor/analytics", () => {
 	it("sends the counts, with a zero for each day without visitors", async () => {
 		answer({
 			totals: total(1),
+			previousTotals: total(10),
 			daily: [group("2026-03-01", 1, 2), group("2026-02-24", 3, 7)],
 			pages: [group("/", 4, 6)],
 			referrers: [group("", 3, 3), group("discord.com", 1, 1)],
 			countries: [group("CA", 4, 9)],
-			devices: [group("desktop", 4, 9)]
+			devices: [group("desktop", 4, 9)],
+			browsers: [group("Chrome", 4, 9)],
+			operatingSystems: [group("Windows", 4, 9)],
+			pageFlows: [
+				{ count: 3, dimensions: { from: "/", to: "/gallery" } },
+				{ count: 2, dimensions: { from: "/", to: "/" } }
+			]
 		});
 
 		const res = await getAnalytics("?days=7").expect(200);
@@ -94,6 +105,7 @@ describe("GET /editor/analytics", () => {
 		expect(res.body).toEqual({
 			isEstimate: false,
 			totals: { visits: 4, pageViews: 9 },
+			previousTotals: { isEstimate: true, visits: 4, pageViews: 9 },
 			daily: [
 				{ date: "2026-02-24", visits: 3, pageViews: 7 },
 				{ date: "2026-02-25", visits: 0, pageViews: 0 },
@@ -109,7 +121,10 @@ describe("GET /editor/analytics", () => {
 				{ name: "discord.com", visits: 1, pageViews: 1 }
 			],
 			countries: [{ name: "CA", visits: 4, pageViews: 9 }],
-			devices: [{ name: "desktop", visits: 4, pageViews: 9 }]
+			devices: [{ name: "desktop", visits: 4, pageViews: 9 }],
+			browsers: [{ name: "Chrome", visits: 4, pageViews: 9 }],
+			operatingSystems: [{ name: "Windows", visits: 4, pageViews: 9 }],
+			pageFlows: [{ from: "/", to: "/gallery", pageViews: 3 }]
 		});
 		expect(res.headers["cache-control"]).toBe("no-store");
 	});
@@ -132,6 +147,16 @@ describe("GET /editor/analytics", () => {
 			requestPath_notlike: ANALYTICS_EXCLUDED_PATHS,
 			bot: 0
 		});
+		expect(sentVariables().previous).toMatchObject({
+			date_geq: "2026-02-17",
+			date_leq: "2026-02-23",
+			requestPath_notlike: ANALYTICS_EXCLUDED_PATHS
+		});
+		expect(sentVariables().internal).toMatchObject({
+			date_geq: "2026-02-24",
+			refererHost: ANALYTICS_HOST,
+			refererPath_notlike: ANALYTICS_EXCLUDED_PATHS
+		});
 		expect(sentVariables().external.refererHost_neq).toBe(ANALYTICS_HOST);
 		expect(sentVariables().top).toBe(ANALYTICS_BREAKDOWN_LIMIT);
 	});
@@ -144,6 +169,11 @@ describe("GET /editor/analytics", () => {
 		expect(res.body.daily).toHaveLength(30);
 		expect(res.body.totals).toEqual({ visits: 0, pageViews: 0 });
 		expect(res.body.isEstimate).toBe(false);
+		expect(res.body.previousTotals).toEqual({
+			isEstimate: false,
+			visits: 0,
+			pageViews: 0
+		});
 	});
 
 	it("says when Cloudflare sampled the counts", async () => {
