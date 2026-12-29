@@ -415,3 +415,33 @@ export type ImageUploadResult =
 export interface ImageUploadResponse {
 	results: ImageUploadResult[];
 }
+
+// Site analytics: GET /editor/analytics with an AnalyticsQuery
+// (api-requests.ts) answers SiteAnalytics, from Cloudflare Web Analytics. The
+// admin pages and known bots are left out.
+
+export interface AnalyticsCounts {
+	/** Page views that came from another site or a direct link. */
+	visits: number;
+	pageViews: number;
+}
+
+export interface AnalyticsBreakdownEntry extends AnalyticsCounts {
+	name: string;
+}
+
+export interface SiteAnalytics {
+	/** Whether the counts are scaled up from a sample, so only approximate. */
+	isEstimate: boolean;
+	totals: AnalyticsCounts;
+	/** Every day covered, oldest first; `date` is YYYY-MM-DD (UTC). */
+	daily: (AnalyticsCounts & { date: string })[];
+	/** The top paths, e.g. `/gallery`, by page views. */
+	pages: AnalyticsBreakdownEntry[];
+	/** The top other sites' hosts, by visits; `""` is a direct visit. */
+	referrers: AnalyticsBreakdownEntry[];
+	/** The top two-letter country codes, e.g. `CA`, by visits. */
+	countries: AnalyticsBreakdownEntry[];
+	/** `desktop`, `mobile`, ..., by visits. */
+	devices: AnalyticsBreakdownEntry[];
+}

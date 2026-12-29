@@ -67,6 +67,10 @@
 //
 //   POST   /editor/images               ImageUploadForm, multipart/form-data
 //
+// And the site's visitor analytics:
+//
+//   GET    /editor/analytics            AnalyticsQuery
+//
 // Every write is checked against the limits in the server's
 // src/config/content-limits.ts, image URLs against its src/config/images.ts
 // allowlist, and news markdown for raw HTML and unsafe links or images. A 400
@@ -415,3 +419,9 @@ export interface DraftPublishRequest {
 export type ImageUploadForm =
 	| { album: "gallery"; collection: string }
 	| { album: "news" | "downloads" | "maps" };
+
+/** Which days GET /editor/analytics covers. */
+export interface AnalyticsQuery {
+	/** The last 7, 30, or 90 days (UTC), today included. Absent: 30. */
+	days?: 7 | 30 | 90;
+}

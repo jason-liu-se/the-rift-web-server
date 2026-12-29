@@ -39,6 +39,15 @@ const envSchema = z.object({
 	// The imgbb account's API key, for image uploads (README "Image uploads").
 	// A secret: never logged or sent to the client.
 	IMGBB_API_KEY: z.string().min(1),
+	// A Cloudflare API token that can only read the account's analytics (README
+	// "Site analytics"). A secret: never logged or sent to the client.
+	CLOUDFLARE_ANALYTICS_TOKEN: z
+		.string()
+		.regex(/^\S+$/, "must have no spaces"),
+	// The Cloudflare account holding the site's Web Analytics.
+	CLOUDFLARE_ACCOUNT_ID: z
+		.string()
+		.regex(/^[0-9a-f]{32}$/, "must be a Cloudflare account ID"),
 	// How many proxies (e.g. the host's load balancer) sit in front of the
 	// server, so req.ip, and so rate limiting, sees the client's address.
 	TRUST_PROXY_HOPS: z.preprocess(

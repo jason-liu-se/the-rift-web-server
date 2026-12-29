@@ -13,6 +13,7 @@ import { MAX_EDITOR_PAGE_SIZE } from "../config/requests.ts";
 import type { NewsStatus } from "../contract/api-responses.ts";
 import type { SortOrder } from "../types/editor-content.ts";
 import type {
+	AnalyticsQuery,
 	DetailVersionQuery,
 	EditorListQuery,
 	EditorTagsQuery,
@@ -192,6 +193,14 @@ export function withOrderForEachSort<
 
 // `GET /editor/gallery/tags`.
 export const editorTagsQuery = queryFor<EditorTagsQuery>()({ q: searchText });
+
+// `GET /editor/analytics`.
+export const analyticsQuery = queryFor<AnalyticsQuery>()({
+	days: z.coerce
+		.number<string>()
+		.pipe(z.literal([7, 30, 90]))
+		.default(30)
+});
 
 // A public read's `v`, the content version the caller last saw (see
 // cacheByContentVersion). Kept as the digits sent and compared as text, so

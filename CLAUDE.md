@@ -51,8 +51,9 @@ edited.
   `mongo-manager.ts` the MongoDB connection and public reads,
   `editor-content.ts` the editor's item queries, `editor-collections.ts` its
   collections', `drafts.ts` the drafts', `redis-manager.ts` all Redis access,
-  `discord.ts` every call to Discord, and `imgbb.ts` the image uploads. Routers
-  never touch models, the Redis client, Discord, or imgbb directly.
+  `discord.ts` every call to Discord, `imgbb.ts` the image uploads, and
+  `cloudflare.ts` the site analytics. Routers never touch models, the Redis
+  client, or these services directly.
 - **`src/contract/` is the contract with the website** (`api-requests.ts` what
   each endpoint takes, `api-responses.ts` what it sends), which keeps a verbatim
   copy. Endpoint paths, parameters, and response shapes must be changed
