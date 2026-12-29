@@ -8,3 +8,4 @@ dist
 
 # Claude Code worktrees (parallel agents)
 .claude/worktrees/
+*.swp
