@@ -23,6 +23,7 @@
 //                                   VersionQuery
 //   GET /gallery/:collection/count  GalleryTagsQuery & VersionQuery
 //   GET /gallery/:collection/tags   VersionQuery
+//   GET /gallery/:collection/images/:id  VersionQuery
 //   GET /downloads                  VersionQuery
 //   GET /downloads/:collection      VersionQuery
 //   GET /maps/seasons               VersionQuery

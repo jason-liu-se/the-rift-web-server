@@ -20,6 +20,8 @@
 //                                first, with every tag in `tags`
 //   GET /gallery/:collection/count  CountResponse
 //   GET /gallery/:collection/tags   GalleryTags
+//   GET /gallery/:collection/images/:id  GalleryImage (404 for an image that
+//                                isn't public or isn't in the collection)
 //   GET /downloads               DownloadCollection[], sorted by slug
 //   GET /downloads/:collection   DownloadItem[], by sortOrder, then the
 //                                items without one by title

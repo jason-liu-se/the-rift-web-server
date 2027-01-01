@@ -8,6 +8,7 @@ import {
 	vi
 } from "vitest";
 import request from "supertest";
+import { Types } from "mongoose";
 import { PUBLIC_ROUTES } from "../api/public-routes.ts";
 import { DETAIL_VERSION_AREAS } from "../helpers/detail-versions.ts";
 import * as mongoManager from "../managers/mongo-manager.ts";
@@ -42,6 +43,8 @@ const NEVER_CACHED = ["/health", "/content/version", "/content/version/:area"];
 // The news detail version with no news posts seeded.
 const NO_NEWS = "0";
 
+const IMAGE_ID = new Types.ObjectId();
+
 // Every other public read, with a URL that answers 200.
 const CACHEABLE_ROUTES = [
 	["/news", `/news?dv=${NO_NEWS}`],
@@ -50,6 +53,10 @@ const CACHEABLE_ROUTES = [
 	["/gallery/:collection", "/gallery/season5"],
 	["/gallery/:collection/count", "/gallery/season5/count"],
 	["/gallery/:collection/tags", "/gallery/season5/tags"],
+	[
+		"/gallery/:collection/images/:id",
+		`/gallery/season5/images/${IMAGE_ID.toHexString()}`
+	],
 	["/downloads", "/downloads"],
 	["/downloads/:collection", "/downloads/season5"],
 	["/maps/seasons", "/maps/seasons"]
@@ -67,6 +74,7 @@ function seedCollections() {
 			title: "Season 5"
 		}),
 		collection("gallery", "images").insertOne({
+			_id: IMAGE_ID,
 			collection: "season5",
 			caption: "c",
 			imageUrl: "i"
