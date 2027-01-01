@@ -78,6 +78,7 @@
 import type {
 	ContentStatus,
 	Dimension,
+	ItemColour,
 	MapDimension,
 	NewsStatus
 } from "./api-responses.ts";
@@ -189,6 +190,8 @@ export interface NewsPostFields {
 	content: string;
 	/** null removes it (updates). */
 	imageUrl?: string | null;
+	/** null removes it (updates). */
+	colour?: ItemColour | null;
 }
 
 export interface GalleryImageFields {
@@ -198,6 +201,8 @@ export interface GalleryImageFields {
 	imageUrl: string;
 	/** Lowercased, trimmed, and deduplicated by the server. */
 	tags?: string[];
+	/** null removes it (updates). */
+	colour?: ItemColour | null;
 }
 
 export interface DownloadItemFields {

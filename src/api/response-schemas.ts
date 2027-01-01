@@ -36,15 +36,21 @@ import type {
 	GalleryImage,
 	GalleryTags,
 	ImageUploadResponse,
+	ItemColour,
 	MapSeason,
 	NewsPost,
 	PaginatedResponse,
 	SessionUser,
 	SiteAnalytics
 } from "../contract/api-responses.ts";
+import { COLOUR_SOURCES } from "../models/colour-schema.ts";
 import type { ContentTypeName } from "../types/editor-content.ts";
 
 const isoDate = z.date().transform((date) => date.toISOString());
+
+const itemColour = z.toZod<ItemColour>()(
+	z.object({ hex: z.string(), source: z.enum(COLOUR_SOURCES) })
+);
 
 const newsPost = z.toZod<NewsPost>()(
 	z.object({
@@ -53,6 +59,7 @@ const newsPost = z.toZod<NewsPost>()(
 		date: isoDate,
 		content: z.string(),
 		imageUrl: z.string().optional(),
+		colour: itemColour.optional(),
 		editedAt: isoDate.optional()
 	})
 );
@@ -63,7 +70,8 @@ const galleryImage = z.toZod<GalleryImage>()(
 		imageUrl: z.string(),
 		caption: z.string(),
 		// Images stored before tags have none.
-		tags: z.array(z.string()).default([])
+		tags: z.array(z.string()).default([]),
+		colour: itemColour.optional()
 	})
 );
 
@@ -308,6 +316,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: newsPostFields.draft.pick({
 					title: true,
 					imageUrl: true,
+					colour: true,
 					date: true,
 					visible: true
 				}),
@@ -319,6 +328,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 					collection: true,
 					caption: true,
 					imageUrl: true,
+					colour: true,
 					tags: true,
 					visible: true
 				}),

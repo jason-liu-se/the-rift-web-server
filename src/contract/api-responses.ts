@@ -56,6 +56,17 @@ import type {
 	NewsPostFields
 } from "./api-requests.ts";
 
+/**
+ * The colour stored with a news post or gallery image, which the website
+ * shades it with.
+ */
+export interface ItemColour {
+	/** Lowercase `#rrggbb`. */
+	hex: string;
+	/** Sampled from the item's picture, or chosen by an editor. */
+	source: "photo" | "editor";
+}
+
 export interface NewsPost {
 	id: string;
 	title: string;
@@ -63,6 +74,8 @@ export interface NewsPost {
 	date: string;
 	content: string;
 	imageUrl?: string;
+	/** Absent: none. */
+	colour?: ItemColour;
 	/** ISO 8601; when the title or content last changed after it went live. */
 	editedAt?: string;
 }
@@ -73,6 +86,8 @@ export interface GalleryImage {
 	caption: string;
 	/** Lowercase and unique. */
 	tags: string[];
+	/** Absent: none. */
+	colour?: ItemColour;
 }
 
 /** A world of a collection or map season, e.g. the nether, with its image. */
@@ -365,14 +380,19 @@ export type DraftSummary = (
 			type: "news";
 			fields: Pick<
 				Partial<NewsPostFields> & NewsDraftOptions,
-				"title" | "imageUrl" | "date" | "visible"
+				"title" | "imageUrl" | "colour" | "date" | "visible"
 			>;
 	  }
 	| {
 			type: "gallery";
 			fields: Pick<
 				Partial<GalleryImageFields> & DraftOptions,
-				"collection" | "caption" | "imageUrl" | "tags" | "visible"
+				| "collection"
+				| "caption"
+				| "imageUrl"
+				| "colour"
+				| "tags"
+				| "visible"
 			>;
 	  }
 	| {

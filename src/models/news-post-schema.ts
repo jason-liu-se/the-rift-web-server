@@ -4,6 +4,8 @@ import {
 	type Audited,
 	auditedFields
 } from "./audit-fields.ts";
+import { colourSchema } from "./colour-schema.ts";
+import type { ItemColour } from "../contract/api-responses.ts";
 
 // A post is public when visible and its date has come, so a visible post with
 // a future date is scheduled and goes live without a write.
@@ -12,6 +14,7 @@ export interface NewsPost extends Audited {
 	readonly date: Date;
 	readonly content: string;
 	readonly imageUrl?: string;
+	readonly colour?: ItemColour;
 	/**
 	 * Whether the post had been public by its last write. Going live by date
 	 * writes nothing, so writes also check whether it's public now.
@@ -27,6 +30,7 @@ const newsPostSchema = new mongoose.Schema<NewsPost>(
 		date: { type: Date, required: true },
 		content: { type: String, required: true },
 		imageUrl: { type: String },
+		colour: { type: colourSchema },
 		wasPublic: { type: Boolean },
 		editedAt: { type: Date },
 		...auditedFields

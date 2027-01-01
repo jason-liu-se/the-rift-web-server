@@ -38,6 +38,7 @@ import type {
 	NewsPostFields
 } from "../contract/api-requests.ts";
 import type { Dimension } from "../contract/api-responses.ts";
+import { COLOUR_SOURCES } from "../models/colour-schema.ts";
 import { COLLECTION_DRAFT_TYPE_NAMES } from "../types/editor-content.ts";
 import { isAllowedImageUrl } from "../api/images.ts";
 import { inlineMarkdownProblem, markdownProblem } from "./markdown.ts";
@@ -71,6 +72,14 @@ export const tagList = z
 	.transform(normaliseTags)
 	.pipe(z.array(z.string()).max(MAX_TAGS_PER_IMAGE, tooManyTags));
 
+// Part of the field's type, so drafts check it too.
+const colour = z.object({
+	hex: z
+		.string()
+		.regex(/^#[0-9a-f]{6}$/, "must be a lowercase #rrggbb colour"),
+	source: z.enum(COLOUR_SOURCES)
+});
+
 const dimension = z.object({
 	name: requiredText(MAX_DIMENSION_NAME_LENGTH),
 	imageUrl: url
@@ -90,14 +99,16 @@ const mapDimension = dimension.extend({
 const newsShape = z.object({
 	title: requiredText(MAX_NEWS_TITLE_LENGTH),
 	content: requiredText(MAX_NEWS_CONTENT_LENGTH),
-	imageUrl: url.nullable().optional()
+	imageUrl: url.nullable().optional(),
+	colour: colour.nullable().optional()
 }) satisfies z.ZodType<NewsPostFields>;
 
 const galleryShape = z.object({
 	collection: collectionSlug,
 	caption: text(MAX_GALLERY_CAPTION_LENGTH),
 	imageUrl: url,
-	tags: tagList.optional()
+	tags: tagList.optional(),
+	colour: colour.nullable().optional()
 }) satisfies z.ZodType<GalleryImageFields>;
 
 const downloadShape = z.object({
