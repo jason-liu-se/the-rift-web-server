@@ -24,6 +24,10 @@ A route:
 4. sends the body through `parseResponse` and a schema from
    `src/api/response-schemas.ts`.
 
+`GET /gallery/:collection/images/:id` reads one public image, for a shared link
+to a photo: an image that isn't public or isn't in that collection is the same
+`404` as a missing one.
+
 Routes don't catch errors: Express 5 forwards thrown errors and rejected
 promises to the handler.
 
@@ -323,18 +327,18 @@ that's gone (deleted, or published and its marker expired) `404`, never making
 it again; a repeated create (no `startingRevision`) is `200` with the draft as
 stored. The list sends only what names each draft, its image, its `collection`,
 and its `visible` (and a gallery draft's `tags`, a news draft's `date`, a map
-season's or collection's `dimensionCount`); `GET /:id` sends its fields. A
-draft's `fields` also keep `visible` (and a news draft's `date`), so a change to
-only an item's visibility or date is a draft too; publish's `visible` and `date`
-override them, and with neither a new item is visible and dated now, and an edit
-keeps its item's. Publishing checks the fields fully, then creates the item
-(with the draft's ID as its `createId`) or updates the one an edit draft started
-from, at the revision it started from. The draft then becomes a marker naming
-the item, which a TTL index deletes after `PUBLISHED_DRAFT_TTL_MS`, so a
-repeated publish returns the same item. There's no transaction: if the server
-stops between the two writes, a new item's repeat still finds it by `createId`,
-but an edit's repeat gets `409` (the item's revision moved). Drafts stay
-`no-store`.
+season's, download's, or gallery's `dimensionCount`); `GET /:id` sends its
+fields. A draft's `fields` also keep `visible` (and a news draft's `date`), so a
+change to only an item's visibility or date is a draft too; publish's `visible`
+and `date` override them, and with neither a new item is visible and dated now,
+and an edit keeps its item's. Publishing checks the fields fully, then creates
+the item (with the draft's ID as its `createId`) or updates the one an edit
+draft started from, at the revision it started from. The draft then becomes a
+marker naming the item, which a TTL index deletes after
+`PUBLISHED_DRAFT_TTL_MS`, so a repeated publish returns the same item. There's
+no transaction: if the server stops between the two writes, a new item's repeat
+still finds it by `createId`, but an edit's repeat gets `409` (the item's
+revision moved). Drafts stay `no-store`.
 
 ## Contract
 
@@ -379,10 +383,11 @@ To change a request or response:
   attacker probe: a failed sign-in says "invalid email or password", not which
   one was wrong.
 - **Editor lists send summaries.** A list (an editor table) sends only what it
-  shows, leaving out long fields (news content, a download's description, map
-  dimensions, which become a `dimensionCount`, a draft's fields); opening an
-  item fetches all of it (`/:id`). Collection lists send each collection's
-  `dimensions` whole (there's no `/:slug` read).
+  shows, leaving out long fields (news content, a download's description, a
+  download's or map season's dimensions, which become a `dimensionCount`, a
+  draft's fields); opening an item fetches all of it (`/:id`). Collections only
+  group items, but a gallery also has its season's `dimensions`, which its list
+  sends whole (there's no `/:slug` read).
 - **Sorting.** Editor lists take `sort` (fields, most significant first) and
   `order` (`asc`/`desc` for each). The fields are the list's summary fields
   (`EDITOR_SUMMARY_SCHEMAS`) but `status`, so a new field is sortable without

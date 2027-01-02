@@ -19,6 +19,7 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
 	{ method: "get", path: "/gallery/:collection" },
 	{ method: "get", path: "/gallery/:collection/count" },
 	{ method: "get", path: "/gallery/:collection/tags" },
+	{ method: "get", path: "/gallery/:collection/images/:id" },
 	{ method: "get", path: "/downloads" },
 	{ method: "get", path: "/downloads/:collection" },
 	{ method: "get", path: "/maps/seasons" },

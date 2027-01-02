@@ -11,10 +11,7 @@ import {
 	searchPattern,
 	tagsMatching
 } from "../helpers/editor-queries.ts";
-import {
-	COLLECTION_DRAFT_TYPE_NAMES,
-	type DraftTypeName
-} from "../types/editor-content.ts";
+import type { DraftTypeName } from "../types/editor-content.ts";
 import { draftSummaries } from "../api/response-schemas.ts";
 
 const UNPUBLISHED = { publishedAs: { $exists: false } };
@@ -36,11 +33,12 @@ const SUMMARY_FIELDS = [
 ];
 
 const TYPES_WITH_DIMENSIONS: readonly DraftTypeName[] = [
+	"downloads",
 	"maps",
-	...COLLECTION_DRAFT_TYPE_NAMES
+	"gallery-collections"
 ];
 
-/** A draft in a list; a map season's or collection's counts its dimensions. */
+/** A draft in a list; one of a type with dimensions counts them. */
 export type DraftSummary = StoredDraft & { readonly dimensionCount?: number };
 
 // The owner's drafts, most recently saved first, optionally of one type, with

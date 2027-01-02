@@ -31,6 +31,9 @@ import type {
 	DeleteQuery,
 	DownloadItemFields,
 	DraftOptions,
+	GalleryCollectionCreateRequest,
+	GalleryCollectionFields,
+	GalleryCollectionUpdateRequest,
 	GalleryImageFields,
 	ImageUploadForm,
 	MapSeasonFields,
@@ -39,7 +42,6 @@ import type {
 } from "../contract/api-requests.ts";
 import type { Dimension } from "../contract/api-responses.ts";
 import { COLOUR_SOURCES } from "../models/colour-schema.ts";
-import { COLLECTION_DRAFT_TYPE_NAMES } from "../types/editor-content.ts";
 import { isAllowedImageUrl } from "../api/images.ts";
 import { inlineMarkdownProblem, markdownProblem } from "./markdown.ts";
 import { collectionSlug, normaliseTags, queryFor } from "./query-schemas.ts";
@@ -117,6 +119,7 @@ const downloadShape = z.object({
 	desc: text(MAX_DOWNLOAD_DESCRIPTION_LENGTH),
 	downloadUrl: webUrl,
 	imageUrl: url,
+	dimensions: dimensionList(dimension).optional(),
 	sortOrder: z.number().int().nullable().optional()
 }) satisfies z.ZodType<DownloadItemFields>;
 
@@ -177,7 +180,10 @@ const checkDimensionImageUrls: ContentCheck<{ dimensions: Dimension[] }> = (
 	});
 };
 
-const checkMapSeason: ContentCheck<MapSeasonFields> = (fields, ctx) => {
+const checkAllImageUrls: ContentCheck<{
+	imageUrl: string | null;
+	dimensions: Dimension[];
+}> = (fields, ctx) => {
 	checkImageUrl(fields, ctx);
 	checkDimensionImageUrls(fields, ctx);
 };
@@ -238,13 +244,13 @@ export const downloadItemFields = variants(
 	downloadShape,
 	downloadShape.partial(),
 	downloadShape.partial().extend(draftOptions.shape),
-	checkImageUrl
+	checkAllImageUrls
 );
 export const mapSeasonFields = variants(
 	mapSeasonShape,
 	mapSeasonShape.partial(),
 	mapSeasonShape.partial().extend(draftOptions.shape),
-	checkMapSeason
+	checkAllImageUrls
 );
 
 // The revision an update or delete started from (a stored item missing one is
@@ -257,37 +263,54 @@ const collectionTitle = requiredText(MAX_COLLECTION_TITLE_LENGTH);
 
 const collectionShape = z.object({
 	slug: collectionSlug,
-	title: collectionTitle,
-	dimensions: dimensionList(dimension).optional()
+	title: collectionTitle
 }) satisfies z.ZodType<CollectionFields>;
 
-export const collectionDraftType = z.enum(COLLECTION_DRAFT_TYPE_NAMES);
+const galleryCollectionShape = collectionShape.extend({
+	dimensions: dimensionList(dimension).optional()
+}) satisfies z.ZodType<GalleryCollectionFields>;
 
 /** A collection draft's fields: types and caps only, like the items'. */
 export const collectionDraftFields = collectionShape
 	.partial()
 	.extend(draftOptions.shape);
 
+export const galleryCollectionDraftFields = galleryCollectionShape
+	.partial()
+	.extend(draftOptions.shape);
+
+const collectionCreateShape = collectionShape.extend({
+	visible: z.boolean().optional(),
+	createId
+});
+
 export const collectionCreateRequest = z.toZod<CollectionCreateRequest>()(
-	z
-		.object({
-			...collectionShape.shape,
-			visible: z.boolean().optional(),
-			createId
-		})
-		.superRefine(checkDimensionImageUrls)
+	collectionCreateShape
 );
 
+export const galleryCollectionCreateRequest =
+	z.toZod<GalleryCollectionCreateRequest>()(
+		collectionCreateShape
+			.extend(galleryCollectionShape.pick({ dimensions: true }).shape)
+			.superRefine(checkDimensionImageUrls)
+	);
+
+const collectionUpdateShape = z.object({
+	startingRevision,
+	title: collectionTitle.optional(),
+	visible: z.boolean().optional()
+});
+
 export const collectionUpdateRequest = z.toZod<CollectionUpdateRequest>()(
-	z
-		.object({
-			startingRevision,
-			title: collectionTitle.optional(),
-			dimensions: dimensionList(dimension).optional(),
-			visible: z.boolean().optional()
-		})
-		.superRefine(checkDimensionImageUrls)
+	collectionUpdateShape
 );
+
+export const galleryCollectionUpdateRequest =
+	z.toZod<GalleryCollectionUpdateRequest>()(
+		collectionUpdateShape
+			.extend(galleryCollectionShape.pick({ dimensions: true }).shape)
+			.superRefine(checkDimensionImageUrls)
+	);
 
 // What a create sends besides the item's fields.
 export const createOptions = z.object({

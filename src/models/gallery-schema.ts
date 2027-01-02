@@ -5,9 +5,9 @@ import { colourSchema } from "./colour-schema.ts";
 import type { ItemColour } from "../contract/api-responses.ts";
 import {
 	COLLECTIONS_COLLECTION,
-	type ContentCollection,
+	type GalleryCollection,
 	ITEM_SCHEMA_OPTIONS,
-	contentCollectionSchema
+	galleryCollectionSchema
 } from "./content-collection-schema.ts";
 
 // One document per image, whatever its gallery; galleries are listed in
@@ -47,8 +47,8 @@ export const galleryImageModel = galleryDb.model<GalleryImage>(
 	"images"
 );
 
-export const galleryCollectionModel = galleryDb.model<ContentCollection>(
+export const galleryCollectionModel = galleryDb.model<GalleryCollection>(
 	"GalleryCollection",
-	contentCollectionSchema,
+	galleryCollectionSchema,
 	COLLECTIONS_COLLECTION
 );

@@ -2,14 +2,19 @@
 // stored. Shared by single and bulk writes.
 import * as z from "zod";
 import type {
+	CollectionTypeName,
 	ContentTypeName,
 	FieldChanges,
 	StoredItem
 } from "../types/editor-content.ts";
 import { newsCreateFields, newsUpdateFields } from "../helpers/news-dates.ts";
 import {
+	collectionCreateRequest,
+	collectionUpdateRequest,
 	createOptions,
 	downloadItemFields,
+	galleryCollectionCreateRequest,
+	galleryCollectionUpdateRequest,
 	galleryImageFields,
 	mapSeasonFields,
 	newsDateOption,
@@ -23,6 +28,17 @@ export const FIELD_SCHEMAS = {
 	downloads: downloadItemFields,
 	maps: mapSeasonFields
 } as const;
+
+export const COLLECTION_SCHEMAS = {
+	gallery: {
+		create: galleryCollectionCreateRequest,
+		update: galleryCollectionUpdateRequest
+	},
+	downloads: {
+		create: collectionCreateRequest,
+		update: collectionUpdateRequest
+	}
+} as const satisfies Record<CollectionTypeName, object>;
 
 // What a create body stores, beyond createId and the audit fields.
 export function parseCreate(

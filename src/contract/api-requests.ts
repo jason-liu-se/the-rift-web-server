@@ -23,6 +23,7 @@
 //                                   VersionQuery
 //   GET /gallery/:collection/count  GalleryTagsQuery & VersionQuery
 //   GET /gallery/:collection/tags   VersionQuery
+//   GET /gallery/:collection/images/:id  VersionQuery
 //   GET /downloads                  VersionQuery
 //   GET /downloads/:collection      VersionQuery
 //   GET /maps/seasons               VersionQuery
@@ -50,7 +51,9 @@
 // /editor/downloads/collections:
 //
 //   POST   /editor/<collections>        CollectionCreateRequest
+//                                       (GalleryCollectionCreateRequest)
 //   PATCH  /editor/<collections>/:slug  CollectionUpdateRequest
+//                                       (GalleryCollectionUpdateRequest)
 //   DELETE /editor/<collections>/:slug  DeleteQuery
 //
 // And the gallery's tags, for its tag filter and suggestions:
@@ -212,6 +215,8 @@ export interface DownloadItemFields {
 	desc: string;
 	downloadUrl: string;
 	imageUrl: string;
+	/** The world's dimensions. Absent: none (updates: unchanged). */
+	dimensions?: Dimension[];
 	/** Ascending; items without one come last, by title. null removes it. */
 	sortOrder?: number | null;
 }
@@ -264,11 +269,15 @@ export type DownloadItemUpdateRequest = UpdateRequest<DownloadItemFields>;
 export type MapSeasonCreateRequest = CreateRequest<MapSeasonFields>;
 export type MapSeasonUpdateRequest = UpdateRequest<MapSeasonFields>;
 
-/** A gallery or download collection's fields. */
+/** A collection's fields: it only groups its items. */
 export interface CollectionFields {
 	/** Kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`); fixed once created. */
 	slug: string;
 	title: string;
+}
+
+/** A gallery also has its season's dimensions. */
+export interface GalleryCollectionFields extends CollectionFields {
 	/** Absent: none. */
 	dimensions?: Dimension[];
 }
@@ -283,10 +292,16 @@ export interface CollectionCreateRequest
 	createId: string;
 }
 
+export type GalleryCollectionCreateRequest = CollectionCreateRequest &
+	GalleryCollectionFields;
+
 export interface CollectionUpdateRequest extends VisibilityFields {
 	/** The collection's revision when the editor started. */
 	startingRevision: number;
 	title?: string;
+}
+
+export interface GalleryCollectionUpdateRequest extends CollectionUpdateRequest {
 	/** Replaces every dimension. Absent: unchanged. */
 	dimensions?: Dimension[];
 }
@@ -374,9 +389,13 @@ export type DraftContent =
 	| { type: "gallery"; fields: Partial<GalleryImageFields> & DraftOptions }
 	| { type: "downloads"; fields: Partial<DownloadItemFields> & DraftOptions }
 	| { type: "maps"; fields: Partial<MapSeasonFields> & DraftOptions }
+	// An edit draft of a collection has its `slug` ignored: it's its target's.
 	| {
-			type: CollectionDraftType;
-			/** An edit draft's `slug` is ignored: it's its target's. */
+			type: "gallery-collections";
+			fields: Partial<GalleryCollectionFields> & DraftOptions;
+	  }
+	| {
+			type: "downloads-collections";
 			fields: Partial<CollectionFields> & DraftOptions;
 	  };
 

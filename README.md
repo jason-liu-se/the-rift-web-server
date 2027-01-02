@@ -72,25 +72,26 @@ its `check` job a required status check on `main`.
 
 ### Public
 
-| Endpoint                         | Query                         | Returns                                  |
-| -------------------------------- | ----------------------------- | ---------------------------------------- |
-| `GET /content/version`           |                               | `{ version }`, never cached              |
-| `GET /content/version/:area`     |                               | `{ version }` for `news`, never cached   |
-| `GET /news`                      | `startIndex`, `limit`         | `{ items, total }`, newest first         |
-| `GET /news/count`                |                               | `{ total }`                              |
-| `GET /gallery`                   |                               | `[{ slug, title, dimensions }]`, by slug |
-| `GET /gallery/:collection`       | `startIndex`, `limit`, `tags` | `{ items, total }`, newest first         |
-| `GET /gallery/:collection/count` | `tags`                        | `{ total }`                              |
-| `GET /gallery/:collection/tags`  |                               | The images' tags, sorted                 |
-| `GET /downloads`                 |                               | `[{ name, title, dimensions, items }]`   |
-| `GET /downloads/:collection`     |                               | The group's items, by `sortOrder`        |
-| `GET /maps/seasons`              |                               | Every season's map, oldest first         |
-| `GET /health`                    |                               | `200`                                    |
-| `GET /auth/discord`              |                               | Starts a Discord login                   |
-| `GET /auth/discord/callback`     | From Discord                  | Redirects to the website                 |
-| `GET /auth/me`                   |                               | The logged-in user, or `401`             |
-| `POST /auth/refresh`             |                               | `204` with new session cookies, or `401` |
-| `POST /auth/logout`              |                               | `204`                                    |
+| Endpoint                              | Query                         | Returns                                  |
+| ------------------------------------- | ----------------------------- | ---------------------------------------- |
+| `GET /content/version`                |                               | `{ version }`, never cached              |
+| `GET /content/version/:area`          |                               | `{ version }` for `news`, never cached   |
+| `GET /news`                           | `startIndex`, `limit`         | `{ items, total }`, newest first         |
+| `GET /news/count`                     |                               | `{ total }`                              |
+| `GET /gallery`                        |                               | `[{ slug, title, dimensions }]`, by slug |
+| `GET /gallery/:collection`            | `startIndex`, `limit`, `tags` | `{ items, total }`, newest first         |
+| `GET /gallery/:collection/count`      | `tags`                        | `{ total }`                              |
+| `GET /gallery/:collection/tags`       |                               | The images' tags, sorted                 |
+| `GET /gallery/:collection/images/:id` |                               | One image                                |
+| `GET /downloads`                      |                               | `[{ name, title, items }]`               |
+| `GET /downloads/:collection`          |                               | The group's items, by `sortOrder`        |
+| `GET /maps/seasons`                   |                               | Every season's map, oldest first         |
+| `GET /health`                         |                               | `200`                                    |
+| `GET /auth/discord`                   |                               | Starts a Discord login                   |
+| `GET /auth/discord/callback`          | From Discord                  | Redirects to the website                 |
+| `GET /auth/me`                        |                               | The logged-in user, or `401`             |
+| `POST /auth/refresh`                  |                               | `204` with new session cookies, or `401` |
+| `POST /auth/logout`                   |                               | `204`                                    |
 
 Content reads return only public content: visible, in a visible collection
 (hidden ones are `404`), and for news, dated now or earlier (a later date is

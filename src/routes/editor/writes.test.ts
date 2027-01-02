@@ -758,6 +758,83 @@ describe("map seasons", () => {
 	});
 });
 
+describe("download item dimensions", () => {
+	const dimensions = [
+		{ name: "Nether", imageUrl: IMAGE },
+		{ name: "Overworld", imageUrl: IMAGE }
+	];
+
+	async function newItem(fields: object) {
+		await collection("downloads", "collections").insertOne({
+			slug: "worlds"
+		});
+		return {
+			createId: randomUUID(),
+			collection: "worlds",
+			title: "World",
+			desc: "",
+			downloadUrl: "https://example.com/world.zip",
+			imageUrl: IMAGE,
+			...fields
+		};
+	}
+
+	it("creates them, keeps them when absent, and removes them with []", async () => {
+		const created = await editor
+			.post("/editor/downloads/items", await newItem({ dimensions }))
+			.expect(201);
+		const url = `/editor/downloads/items/${created.body.id}`;
+
+		const kept = await editor
+			.patch(url, { startingRevision: 1, title: "Kept" })
+			.expect(200);
+		const publicRead = await editor.get("/downloads/worlds").expect(200);
+		const removed = await editor
+			.patch(url, { startingRevision: 2, dimensions: [] })
+			.expect(200);
+
+		expect(created.body.dimensions).toEqual(dimensions);
+		expect(kept.body.dimensions).toEqual(dimensions);
+		expect(publicRead.body[0].dimensions).toEqual(dimensions);
+		expect(removed.body.dimensions).toEqual([]);
+	});
+
+	it("refuses an image outside the allowlist, in a create and an update", async () => {
+		const refused = [
+			{ name: "Nether", imageUrl: "https://example.com/n.png" }
+		];
+		const fields = await newItem({ dimensions });
+		const created = await editor
+			.post("/editor/downloads/items", fields)
+			.expect(201);
+
+		const responses = await Promise.all([
+			editor
+				.post("/editor/downloads/items", {
+					...fields,
+					createId: randomUUID(),
+					dimensions: refused
+				})
+				.expect(400),
+			editor
+				.patch(`/editor/downloads/items/${created.body.id}`, {
+					startingRevision: 1,
+					dimensions: refused
+				})
+				.expect(400)
+		]);
+
+		for (const { body } of responses) {
+			expect(body.error).toContain(
+				"dimensions.0.imageUrl: must start with an allowed image host"
+			);
+		}
+		expect(
+			await collection("downloads", "items").find().toArray()
+		).toMatchObject([{ dimensions }]);
+	});
+});
+
 describe("blank text", () => {
 	it.each([
 		[
@@ -826,7 +903,6 @@ describe("collections", () => {
 		expect(res.body).toMatchObject({
 			slug: "worlds",
 			title: "Worlds",
-			dimensions: [],
 			visible: true,
 			revision: 1,
 			itemCount: 0,
@@ -834,7 +910,9 @@ describe("collections", () => {
 		});
 	});
 
-	it("creates a collection with its dimensions, in order and repeatable", async () => {
+	const galleries = () => collection("gallery", "collections");
+
+	it("creates a gallery with its dimensions, in order and repeatable", async () => {
 		const dimensions = [
 			{ name: "Nether", imageUrl: IMAGE },
 			{ name: "Overworld", imageUrl: IMAGE },
@@ -842,7 +920,7 @@ describe("collections", () => {
 		];
 
 		const res = await editor
-			.post("/editor/downloads/collections", {
+			.post("/editor/gallery/collections", {
 				createId: randomUUID(),
 				slug: "worlds",
 				title: "Worlds",
@@ -851,26 +929,26 @@ describe("collections", () => {
 			.expect(201);
 
 		expect(res.body.dimensions).toEqual(dimensions);
-		expect(await collections().findOne({ slug: "worlds" })).toMatchObject({
+		expect(await galleries().findOne({ slug: "worlds" })).toMatchObject({
 			dimensions
 		});
 	});
 
-	it("replaces a collection's dimensions, keeping them when absent", async () => {
-		await collections().insertOne({
+	it("replaces a gallery's dimensions, keeping them when absent", async () => {
+		await galleries().insertOne({
 			slug: "worlds",
 			title: "W",
 			dimensions: [{ name: "Nether", imageUrl: IMAGE }]
 		});
 
 		await editor
-			.patch("/editor/downloads/collections/worlds", {
+			.patch("/editor/gallery/collections/worlds", {
 				startingRevision: 0,
 				title: "Worlds"
 			})
 			.expect(200);
 		const res = await editor
-			.patch("/editor/downloads/collections/worlds", {
+			.patch("/editor/gallery/collections/worlds", {
 				startingRevision: 1,
 				dimensions: [{ name: "End", imageUrl: IMAGE }]
 			})
@@ -903,13 +981,13 @@ describe("collections", () => {
 			`dimensions: at most ${MAX_DIMENSIONS} dimensions`
 		]
 	])(
-		"refuses a collection's dimensions with %s",
+		"refuses a gallery's dimensions with %s",
 		async (_, dimensions, error) => {
-			await collections().insertOne({ slug: "worlds", title: "W" });
+			await galleries().insertOne({ slug: "worlds", title: "W" });
 
 			const [created, updated] = await Promise.all([
 				editor
-					.post("/editor/downloads/collections", {
+					.post("/editor/gallery/collections", {
 						createId: randomUUID(),
 						slug: "new",
 						title: "New",
@@ -917,7 +995,7 @@ describe("collections", () => {
 					})
 					.expect(400),
 				editor
-					.patch("/editor/downloads/collections/worlds", {
+					.patch("/editor/gallery/collections/worlds", {
 						startingRevision: 0,
 						dimensions
 					})
@@ -926,9 +1004,48 @@ describe("collections", () => {
 
 			expect(created.body.error).toContain(error);
 			expect(updated.body.error).toContain(error);
-			expect(await collections().countDocuments()).toBe(1);
+			expect(await galleries().countDocuments()).toBe(1);
 		}
 	);
+
+	it("ignores dimensions sent for a download collection, and never sends or deletes stored ones", async () => {
+		const stored = [{ name: "Nether", imageUrl: IMAGE }];
+		await collections().insertOne({
+			slug: "worlds",
+			title: "W",
+			dimensions: stored
+		});
+
+		const created = await editor
+			.post("/editor/downloads/collections", {
+				createId: randomUUID(),
+				slug: "new",
+				title: "New",
+				dimensions: [{ name: "End", imageUrl: "not checked" }]
+			})
+			.expect(201);
+		const updated = await editor
+			.patch("/editor/downloads/collections/worlds", {
+				startingRevision: 0,
+				title: "Worlds",
+				dimensions: []
+			})
+			.expect(200);
+		const listed = await editor
+			.get("/editor/downloads/collections")
+			.expect(200);
+
+		for (const body of [created.body, updated.body, ...listed.body]) {
+			expect(body).not.toHaveProperty("dimensions");
+		}
+		expect(await collections().findOne({ slug: "new" })).not.toHaveProperty(
+			"dimensions"
+		);
+		expect(await collections().findOne({ slug: "worlds" })).toMatchObject({
+			title: "Worlds",
+			dimensions: stored
+		});
+	});
 
 	it("answers 409 for a taken slug", async () => {
 		await collections().insertOne({ slug: "worlds", title: "W" });
