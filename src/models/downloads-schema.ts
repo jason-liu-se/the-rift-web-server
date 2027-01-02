@@ -17,7 +17,6 @@ export interface DownloadItem extends Audited {
 	readonly title: string;
 	readonly desc: string;
 	readonly downloadUrl: string;
-	readonly imageUrl: string;
 	readonly dimensions?: Dimension[];
 	readonly sortOrder?: number;
 }
@@ -28,7 +27,6 @@ const downloadItemSchema = new mongoose.Schema<DownloadItem>(
 		title: { type: String, required: true },
 		desc: blankableText<DownloadItem>("desc"),
 		downloadUrl: { type: String, required: true },
-		imageUrl: { type: String, required: true },
 		dimensions: { type: [dimensionSchema] },
 		sortOrder: { type: Number },
 		...auditedFields

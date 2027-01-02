@@ -87,8 +87,7 @@ function seedCollections() {
 			collection: "season5",
 			title: "t",
 			desc: "d",
-			downloadUrl: "u",
-			imageUrl: "i"
+			downloadUrl: "u"
 		})
 	]);
 }

@@ -352,15 +352,13 @@ describe("GET /editor/downloads/items", () => {
 				collection: "worlds",
 				title: "b",
 				desc: "",
-				downloadUrl: "u",
-				imageUrl: "i"
+				downloadUrl: "u"
 			},
 			{
 				collection: "worlds",
 				title: "z",
 				desc: "",
 				downloadUrl: "u",
-				imageUrl: "i",
 				sortOrder: 1,
 				dimensions: [{ name: "Nether", imageUrl: "n" }]
 			}
@@ -656,8 +654,7 @@ describe("editor list sorting", () => {
 				...item,
 				collection: "worlds",
 				desc: "",
-				downloadUrl: "u",
-				imageUrl: "i"
+				downloadUrl: "u"
 			}))
 		);
 

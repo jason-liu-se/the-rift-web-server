@@ -18,15 +18,13 @@ const MAP = {
 	_id: new Types.ObjectId(),
 	title: "Map",
 	desc: "A map",
-	downloadUrl: "map.zip",
-	imageUrl: "map.png"
+	downloadUrl: "map.zip"
 };
 const PACK = {
 	_id: new Types.ObjectId(),
 	title: "Pack",
 	desc: "A pack",
-	downloadUrl: "pack.zip",
-	imageUrl: "pack.png"
+	downloadUrl: "pack.zip"
 };
 
 const NETHER = { name: "nether", imageUrl: "nether.png" };
@@ -64,7 +62,6 @@ function item(title: string, fields: object = {}) {
 		title,
 		desc: "d",
 		downloadUrl: `${title}.zip`,
-		imageUrl: `${title}.png`,
 		...fields
 	};
 }
@@ -113,6 +110,15 @@ describe("GET /downloads", () => {
 });
 
 describe("GET /downloads/:collection", () => {
+	it("leaves out the image stored with an old download", async () => {
+		await seedDownloads({ maps: [{ ...MAP, imageUrl: "map.png" }] });
+
+		const res = await request(app).get("/downloads/maps").expect(200);
+
+		expect(res.body).toHaveLength(1);
+		expect(res.body[0]).not.toHaveProperty("imageUrl");
+	});
+
 	it("returns the collection's items", async () => {
 		await seedDownloads({ maps: [MAP], packs: [PACK] });
 
