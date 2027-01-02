@@ -82,7 +82,7 @@ its `check` job a required status check on `main`.
 | `GET /gallery/:collection`       | `startIndex`, `limit`, `tags` | `{ items, total }`, newest first         |
 | `GET /gallery/:collection/count` | `tags`                        | `{ total }`                              |
 | `GET /gallery/:collection/tags`  |                               | The images' tags, sorted                 |
-| `GET /downloads`                 |                               | `[{ name, title, dimensions, items }]`   |
+| `GET /downloads`                 |                               | `[{ name, title, items }]`               |
 | `GET /downloads/:collection`     |                               | The group's items, by `sortOrder`        |
 | `GET /maps/seasons`              |                               | Every season's map, oldest first         |
 | `GET /health`                    |                               | `200`                                    |
