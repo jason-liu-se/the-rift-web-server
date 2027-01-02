@@ -11,6 +11,7 @@
 // keeps each object's output in step with the contract's *Fields type.
 import * as z from "zod";
 import {
+	MAX_BUILDERS_PER_IMAGE,
 	MAX_COLLECTION_TITLE_LENGTH,
 	MAX_DOWNLOAD_DESCRIPTION_LENGTH,
 	MAX_DOWNLOAD_TITLE_LENGTH,
@@ -18,6 +19,7 @@ import {
 	MAX_DIMENSIONS,
 	MAX_DIMENSION_NAME_LENGTH,
 	MAX_MAP_WORLD_FIELD_LENGTH,
+	MAX_MINECRAFT_USERNAME_LENGTH,
 	MAX_NEWS_CONTENT_LENGTH,
 	MAX_NEWS_TITLE_LENGTH,
 	MAX_TAGS_PER_IMAGE,
@@ -58,6 +60,44 @@ const url = z
 	.max(MAX_URL_LENGTH, `must be at most ${MAX_URL_LENGTH} characters`);
 
 const webUrl = url.regex(/^https?:\/\//i, "must be an http(s) URL");
+
+// New names are letters, digits, and `_`; older accounts may also have spaces,
+// periods, or hyphens.
+const MINECRAFT_USERNAME = /^[A-Za-z0-9_ .-]+$/;
+
+const minecraftUsername = text(MAX_MINECRAFT_USERNAME_LENGTH);
+
+function usernameProblem(value: string): string | undefined {
+	return MINECRAFT_USERNAME.test(value)
+		? undefined
+		: "must be a Minecraft username";
+}
+
+// Keeps the order sent; of names differing only in case, the first.
+function uniqueNames(names: readonly string[]): string[] {
+	const byLowerCase = new Map<string, string>();
+	for (const name of names) {
+		const key = name.toLowerCase();
+		byLowerCase.set(key, byLowerCase.get(key) ?? name);
+	}
+	return [...byLowerCase.values()];
+}
+
+// Capped before removing repeats, as tags are.
+function builderList<Name extends z.ZodType<string>>(name: Name) {
+	return z
+		.array(name)
+		.max(
+			MAX_BUILDERS_PER_IMAGE,
+			`at most ${MAX_BUILDERS_PER_IMAGE} builders`
+		)
+		.transform(uniqueNames);
+}
+
+// Checked per name before repeats go, so an error's index is the one sent.
+const builders = builderList(
+	minecraftUsername.regex(MINECRAFT_USERNAME, "must be a Minecraft username")
+);
 
 const tooManyTags = { error: `at most ${MAX_TAGS_PER_IMAGE} tags` };
 
@@ -112,7 +152,9 @@ const galleryShape = z.object({
 	caption: text(MAX_GALLERY_CAPTION_LENGTH),
 	imageUrl: url,
 	tags: tagList.optional(),
-	colour: colour.nullable().optional()
+	colour: colour.nullable().optional(),
+	builders: builders.optional(),
+	photographer: minecraftUsername.nullable().optional()
 }) satisfies z.ZodType<GalleryImageFields>;
 
 const downloadShape = z.object({
@@ -161,6 +203,11 @@ const checkImageUrl: ContentCheck<{ imageUrl: string | null }> = (
 	ctx
 ) => {
 	check(ctx, ["imageUrl"], imageUrl, imageUrlProblem);
+};
+
+const checkGalleryImage: ContentCheck<GalleryImageFields> = (fields, ctx) => {
+	checkImageUrl(fields, ctx);
+	check(ctx, ["photographer"], fields.photographer, usernameProblem);
 };
 
 const checkNews: ContentCheck<NewsPostFields> = (fields, ctx) => {
@@ -240,8 +287,12 @@ export const newsPostFields = variants(
 export const galleryImageFields = variants(
 	galleryShape,
 	galleryShape.partial(),
-	galleryShape.partial().extend(draftOptions.shape),
-	checkImageUrl
+	// Drafts check names' length only, until they're published.
+	galleryShape.partial().extend({
+		...draftOptions.shape,
+		builders: builderList(minecraftUsername).optional()
+	}),
+	checkGalleryImage
 );
 export const downloadItemFields = variants(
 	downloadShape,

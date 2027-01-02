@@ -133,15 +133,24 @@ const SORT_KEYS: ReadonlyMap<string, unknown> = new Map<string, unknown>([
 	["revision", { $ifNull: ["$revision", 0] }]
 ]);
 
-// Text ignoring the case of ASCII letters ($toLower's only); anything else as
-// stored (an array by its lowest or highest element).
+// Text, alone or in an array, ignoring the case of ASCII letters ($toLower's
+// only); anything else as stored. An array sorts by its lowest or highest
+// element.
 function sortKey(field: string): object {
 	const value = SORT_KEYS.get(field) ?? `$${field}`;
 	return {
-		$cond: {
-			if: { $eq: [{ $type: value }, "string"] },
-			then: { $toLower: value },
-			else: value
+		$switch: {
+			branches: [
+				{
+					case: { $eq: [{ $type: value }, "string"] },
+					then: { $toLower: value }
+				},
+				{
+					case: { $isArray: [value] },
+					then: { $map: { input: value, in: { $toLower: "$$this" } } }
+				}
+			],
+			default: value
 		}
 	};
 }
