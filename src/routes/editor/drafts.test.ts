@@ -376,6 +376,77 @@ describe("GET /editor/drafts", () => {
 		]);
 	});
 
+	it("publishes a download draft's dimensions, on a new item and an edit", async () => {
+		const dimensions = [{ name: "Nether", imageUrl: IMAGE }];
+		await collection("downloads", "collections").insertOne({
+			slug: "worlds"
+		});
+		const fields = {
+			collection: "worlds",
+			title: "World",
+			desc: "",
+			downloadUrl: "https://example.com/world.zip",
+			imageUrl: IMAGE
+		};
+		const { id, draft } = await createDraft({
+			type: "downloads",
+			fields: { ...fields, dimensions }
+		});
+
+		const created = await editor
+			.post(`/editor/drafts/${id}/publish`, {})
+			.expect(200);
+		const { id: editId } = await createDraft({
+			type: "downloads",
+			fields: { ...fields, dimensions: [] },
+			target: { id: created.body.id, startingRevision: 1 }
+		});
+		const edited = await editor
+			.post(`/editor/drafts/${editId}/publish`, {})
+			.expect(200);
+
+		expect(draft.fields).toMatchObject({ dimensions });
+		expect(created.body.dimensions).toEqual(dimensions);
+		expect(edited.body.dimensions).toEqual([]);
+	});
+
+	it("loads, lists, saves, and publishes a download collection draft stored with dimensions", async () => {
+		const dimensions = [{ name: "Nether", imageUrl: "not checked" }];
+		const fields = { slug: "worlds", title: "Worlds" };
+		const { id } = await createDraft({
+			type: "downloads-collections",
+			fields
+		});
+		await stored().updateOne(
+			{},
+			{ $set: { "fields.dimensions": dimensions } }
+		);
+
+		const read = await editor.get(`/editor/drafts/${id}`).expect(200);
+		const listed = await editor.get("/editor/drafts").expect(200);
+		const saved = await editor
+			.put(`/editor/drafts/${id}`, {
+				type: "downloads-collections",
+				fields: { ...fields, dimensions },
+				startingRevision: 1
+			})
+			.expect(200);
+		await stored().updateOne(
+			{},
+			{ $set: { "fields.dimensions": dimensions } }
+		);
+		const published = await editor
+			.post(`/editor/drafts/${id}/publish`, {})
+			.expect(200);
+
+		expect(read.body.fields).toEqual(fields);
+		expect(listed.body[0]).not.toHaveProperty("dimensionCount");
+		expect(listed.body[0].fields).toEqual(fields);
+		expect(saved.body.fields).toEqual(fields);
+		expect(published.body).toMatchObject(fields);
+		expect(published.body).not.toHaveProperty("dimensions");
+	});
+
 	it("counts a map season draft's dimensions instead of listing them", async () => {
 		const dimension = {
 			name: "Overworld",

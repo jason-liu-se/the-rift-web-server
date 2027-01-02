@@ -361,17 +361,25 @@ describe("GET /editor/downloads/items", () => {
 				desc: "",
 				downloadUrl: "u",
 				imageUrl: "i",
-				sortOrder: 1
+				sortOrder: 1,
+				dimensions: [{ name: "Nether", imageUrl: "n" }]
 			}
 		]);
 
 		const res = await get("/editor/downloads/items").expect(200);
+		const whole = await get(
+			`/editor/downloads/items/${res.body.items[0].id}`
+		).expect(200);
 
 		expect(res.body.items).toMatchObject([
 			{ title: "z", sortOrder: 1 },
 			{ title: "b" }
 		]);
 		expect(res.body.items[0]).not.toHaveProperty("desc");
+		expect(res.body.items[0]).not.toHaveProperty("dimensions");
+		expect(whole.body.dimensions).toEqual([
+			{ name: "Nether", imageUrl: "n" }
+		]);
 	});
 });
 
