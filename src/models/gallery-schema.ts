@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { type Audited, auditedFields } from "./audit-fields.ts";
 import { blankableText } from "./text-field.ts";
+import { colourSchema } from "./colour-schema.ts";
+import type { ItemColour } from "../contract/api-responses.ts";
 import {
 	COLLECTIONS_COLLECTION,
 	type GalleryCollection,
@@ -17,6 +19,7 @@ export interface GalleryImage extends Audited {
 	readonly imageUrl: string;
 	/** Lowercase, trimmed, and unique; missing on images stored before tags. */
 	readonly tags?: string[];
+	readonly colour?: ItemColour;
 }
 
 const galleryImageSchema = new mongoose.Schema<GalleryImage>(
@@ -25,6 +28,7 @@ const galleryImageSchema = new mongoose.Schema<GalleryImage>(
 		caption: blankableText<GalleryImage>("caption"),
 		imageUrl: { type: String, required: true },
 		tags: { type: [String], default: undefined },
+		colour: { type: colourSchema },
 		...auditedFields
 	},
 	ITEM_SCHEMA_OPTIONS

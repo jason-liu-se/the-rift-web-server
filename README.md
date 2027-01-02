@@ -98,6 +98,11 @@ Content reads return only public content: visible, in a visible collection
 scheduled). `tags=a,b` keeps images with every tag, written lowercase, unique,
 and sorted (`400` otherwise, so one filter has one cache entry).
 
+Items and dimensions may have a `colour` (`{ source, hex }`), which the website
+sets and shades them with. None, or source `photo`, is automatic (sampled from
+the image); `editor` is an editor's choice, and means no colour without a `hex`.
+`null` in an item's update makes it automatic again.
+
 Content reads (`/news` to `/maps/seasons`) also take `v`, the current `version`:
 only responses for it are cached (a year at Cloudflare's edge), and an edit
 changes it, so it shows on the next page load. `/news` and `/news/count` also

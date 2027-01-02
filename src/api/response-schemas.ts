@@ -37,6 +37,7 @@ import type {
 	GalleryImage,
 	GalleryTags,
 	ImageUploadResponse,
+	ItemColour,
 	MapSeason,
 	NewsPost,
 	PaginatedResponse,
@@ -50,6 +51,13 @@ import type {
 
 const isoDate = z.date().transform((date) => date.toISOString());
 
+const itemColour = z.toZod<ItemColour>()(
+	z.discriminatedUnion("source", [
+		z.object({ source: z.literal("photo"), hex: z.string() }),
+		z.object({ source: z.literal("editor"), hex: z.string().optional() })
+	])
+);
+
 const newsPost = z.toZod<NewsPost>()(
 	z.object({
 		id: z.string(),
@@ -57,6 +65,7 @@ const newsPost = z.toZod<NewsPost>()(
 		date: isoDate,
 		content: z.string(),
 		imageUrl: z.string().optional(),
+		colour: itemColour.optional(),
 		editedAt: isoDate.optional()
 	})
 );
@@ -67,11 +76,16 @@ export const galleryImage = z.toZod<GalleryImage>()(
 		imageUrl: z.string(),
 		caption: z.string(),
 		// Images stored before tags have none.
-		tags: z.array(z.string()).default([])
+		tags: z.array(z.string()).default([]),
+		colour: itemColour.optional()
 	})
 );
 
-const dimension = z.object({ name: z.string(), imageUrl: z.string() });
+const dimension = z.object({
+	name: z.string(),
+	imageUrl: z.string(),
+	colour: itemColour.optional()
+});
 
 // Optional: content stored before dimensions has none.
 const optionalDimensions = z.array(dimension).optional();
@@ -98,7 +112,8 @@ const downloadItem = z.toZod<DownloadItem>()(
 		title: z.string(),
 		desc: z.string(),
 		downloadUrl: z.string(),
-		dimensions: optionalDimensions
+		dimensions: optionalDimensions,
+		colour: itemColour.optional()
 	})
 );
 
@@ -126,7 +141,8 @@ const mapSeason = z.toZod<MapSeason>()(
 					perspective: z.string()
 				})
 			)
-			.optional()
+			.optional(),
+		colour: itemColour.optional()
 	})
 );
 
@@ -341,6 +357,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: newsPostFields.draft.pick({
 					title: true,
 					imageUrl: true,
+					colour: true,
 					date: true,
 					visible: true
 				}),
@@ -352,6 +369,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 					collection: true,
 					caption: true,
 					imageUrl: true,
+					colour: true,
 					tags: true,
 					visible: true
 				}),
@@ -362,6 +380,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: downloadItemFields.draft.pick({
 					collection: true,
 					title: true,
+					colour: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),
@@ -372,6 +391,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: mapSeasonFields.draft.pick({
 					season: true,
 					imageUrl: true,
+					colour: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),
