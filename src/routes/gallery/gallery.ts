@@ -5,11 +5,13 @@ import * as mongoManager from "../../managers/mongo-manager.ts";
 import {
 	collectionParams,
 	galleryTagsQuery,
+	idParams,
 	paginationQuery
 } from "../../api/query-schemas.ts";
 import {
 	countResponse,
 	galleryCollections,
+	galleryImage,
 	galleryPage,
 	galleryTags,
 	parseResponse
@@ -89,5 +91,21 @@ galleryRouter.get(
 				await mongoManager.getPublicGalleryTags(collection)
 			)
 		);
+	}
+);
+
+// One public image, for a link to a photo outside the pages already loaded.
+galleryRouter.get(
+	"/:collection/images/:id",
+	cacheByContentVersion,
+	async (req, res) => {
+		const { id } = idParams.parse(req.params);
+		const collection = await parsePublicCollection(req.params);
+
+		const image = await mongoManager.findPublicGalleryImage(collection, id);
+		if (!image) {
+			throw new NotFoundError(`gallery image '${id}'`);
+		}
+		res.json(parseResponse(galleryImage, image));
 	}
 );

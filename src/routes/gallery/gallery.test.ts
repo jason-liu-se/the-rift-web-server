@@ -343,3 +343,117 @@ describe("GET /gallery/:collection/tags", () => {
 		await request(app).get("/gallery/bad%24name/tags").expect(400);
 	});
 });
+
+describe("GET /gallery/:collection/images/:id", () => {
+	const missingId = new Types.ObjectId().toHexString();
+	const hiddenId = new Types.ObjectId();
+
+	const imageUrl = (slug: string, id: string) =>
+		`/gallery/${slug}/images/${id}`;
+
+	function seedHiddenImage() {
+		return seedImages("builds", [
+			{
+				_id: hiddenId,
+				caption: "Hidden",
+				imageUrl: "h.png",
+				visible: false
+			}
+		]);
+	}
+
+	it("returns the image to a logged-out caller", async () => {
+		await seedGallery();
+		const [newest] = NEWEST_FIRST;
+
+		const res = await request(app)
+			.get(imageUrl("builds", newest!.id))
+			.expect(200);
+
+		expect(res.body).toEqual(newest);
+	});
+
+	it("gives an image stored without tags an empty list", async () => {
+		const _id = new Types.ObjectId();
+		await Promise.all([
+			seedCollections({ slug: "builds", title: "Builds" }),
+			seedImages("builds", [{ _id, caption: "Old", imageUrl: "old.png" }])
+		]);
+
+		const res = await request(app)
+			.get(imageUrl("builds", _id.toHexString()))
+			.expect(200);
+
+		expect(res.body.tags).toEqual([]);
+	});
+
+	it.each([
+		["a hidden image", hiddenId.toHexString()],
+		["another collection's image", IMAGES[0]!._id.toHexString()],
+		["a missing image", missingId]
+	])("answers the same 404 for %s", async (_name, id) => {
+		await Promise.all([
+			seedGallery(),
+			seedCollections({ slug: "art", title: "Art" }),
+			seedHiddenImage()
+		]);
+		// The other collection's image is only found in its own.
+		const slug = id === IMAGES[0]!._id.toHexString() ? "art" : "builds";
+
+		const res = await request(app).get(imageUrl(slug, id)).expect(404);
+
+		expect(res.body).toEqual({
+			error: `ERROR: gallery image '${id}' not found`
+		});
+	});
+
+	it.each([
+		["is hidden", [{ slug: "builds", title: "Hidden", visible: false }]],
+		["doesn't exist", []]
+	])(
+		"answers 404 for an image in a collection that %s",
+		async (_name, collections) => {
+			await seedImages("builds", IMAGES);
+			if (collections.length > 0) {
+				await seedCollections(...collections);
+			}
+
+			const res = await request(app)
+				.get(imageUrl("builds", IMAGES[0]!._id.toHexString()))
+				.expect(404);
+
+			expect(res.body).toEqual({
+				error: "ERROR: gallery collection 'builds' not found"
+			});
+		}
+	);
+
+	it.each(["not-an-id", "1".repeat(25), "A".repeat(24), "%7B%24ne%3A1%7D"])(
+		"rejects an invalid id (%s)",
+		async (id) => {
+			await seedGallery();
+
+			const res = await request(app)
+				.get(imageUrl("builds", id))
+				.expect(400);
+
+			expect(res.body).toEqual({
+				error: "ERROR: invalid request parameters (id: invalid id)"
+			});
+		}
+	);
+
+	it("rejects an invalid collection name", async () => {
+		await request(app).get(imageUrl("bad%24name", missingId)).expect(400);
+	});
+
+	it("answers 500 when the stored image breaks the contract", async () => {
+		const _id = new Types.ObjectId();
+		await Promise.all([
+			seedCollections({ slug: "builds", title: "Builds" }),
+			seedImages("builds", [{ _id, caption: "No image URL" }])
+		]);
+
+		await expectContractError(imageUrl("builds", _id.toHexString()));
+	});
+});

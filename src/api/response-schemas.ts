@@ -57,7 +57,7 @@ const newsPost = z.toZod<NewsPost>()(
 	})
 );
 
-const galleryImage = z.toZod<GalleryImage>()(
+export const galleryImage = z.toZod<GalleryImage>()(
 	z.object({
 		id: z.string(),
 		imageUrl: z.string(),
