@@ -164,6 +164,17 @@ export async function countPublicGalleryImages(
 	return galleryImageModel.countDocuments(publicImagesFilter(slug, tags));
 }
 
+// One of a gallery's public images, or null.
+export async function findPublicGalleryImage(
+	slug: string,
+	id: string
+): Promise<WithId<GalleryImage> | null> {
+	const image = await galleryImageModel
+		.findOne({ ...publicImagesFilter(slug, []), _id: id })
+		.lean();
+	return image && withId(image);
+}
+
 // The tags on a gallery's public images, sorted.
 export async function getPublicGalleryTags(slug: string): Promise<string[]> {
 	// Read from the tags index, an image without tags would be a null tag.

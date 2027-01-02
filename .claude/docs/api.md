@@ -24,6 +24,10 @@ A route:
 4. sends the body through `parseResponse` and a schema from
    `src/api/response-schemas.ts`.
 
+`GET /gallery/:collection/images/:id` reads one public image, for a shared link
+to a photo: an image that isn't public or isn't in that collection is the same
+`404` as a missing one.
+
 Routes don't catch errors: Express 5 forwards thrown errors and rejected
 promises to the handler.
 
