@@ -1,6 +1,9 @@
 import type { Model } from "mongoose";
 import type { EditorRef } from "../models/audit-fields.ts";
-import type { ContentCollection } from "../models/content-collection-schema.ts";
+import type {
+	ContentCollection,
+	GalleryCollection
+} from "../models/content-collection-schema.ts";
 import {
 	duplicateKeyField,
 	revisionFilter,
@@ -126,7 +129,7 @@ async function findCreatedCollection(
 // collection it made (`created: false`), or not-found once that's deleted.
 export async function createCollection(
 	typeName: CollectionTypeName,
-	fields: Pick<ContentCollection, "slug" | "title" | "dimensions"> & {
+	fields: Pick<GalleryCollection, "slug" | "title" | "dimensions"> & {
 		visible?: boolean;
 		createId: string;
 	},
@@ -190,7 +193,7 @@ export async function updateCollection(
 	slug: string,
 	revision: number,
 	changes: Partial<
-		Pick<ContentCollection, "title" | "dimensions" | "visible">
+		Pick<GalleryCollection, "title" | "dimensions" | "visible">
 	>,
 	editor: EditorRef
 ): Promise<CollectionWriteResult> {

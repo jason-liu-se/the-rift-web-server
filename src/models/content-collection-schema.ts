@@ -11,16 +11,26 @@ import { type Dimension, dimensionSchema } from "./dimension-schema.ts";
 export interface ContentCollection extends Audited {
 	readonly slug: string;
 	readonly title: string;
+}
+
+/** Galleries also have their season's dimensions. */
+export interface GalleryCollection extends ContentCollection {
 	readonly dimensions?: Dimension[];
 }
 
+const collectionFields = {
+	slug: { type: String, required: true, unique: true },
+	title: { type: String, required: true },
+	...auditedFields
+} as const;
+
 export const contentCollectionSchema = new mongoose.Schema<ContentCollection>(
-	{
-		slug: { type: String, required: true, unique: true },
-		title: { type: String, required: true },
-		dimensions: { type: [dimensionSchema] },
-		...auditedFields
-	},
+	collectionFields,
+	AUDITED_SCHEMA_OPTIONS
+);
+
+export const galleryCollectionSchema = new mongoose.Schema<GalleryCollection>(
+	{ ...collectionFields, dimensions: { type: [dimensionSchema] } },
 	AUDITED_SCHEMA_OPTIONS
 );
 

@@ -47,7 +47,6 @@
 
 import type {
 	DownloadItemFields,
-	CollectionDraftType,
 	CollectionFields,
 	DraftContent,
 	DraftOptions,
@@ -77,7 +76,7 @@ export interface GalleryImage {
 	tags: string[];
 }
 
-/** A world of a collection or map season, e.g. the nether, with its image. */
+/** A world of a gallery, download, or map season, e.g. the nether, with its image. */
 export interface Dimension {
 	name: string;
 	imageUrl: string;
@@ -101,14 +100,15 @@ export interface DownloadItem {
 	desc: string;
 	downloadUrl: string;
 	imageUrl: string;
+	/** In the order the editor set; names may repeat. Absent: none. */
+	dimensions?: Dimension[];
 }
 
+/** Only groups its items. */
 export interface DownloadCollection {
 	/** The collection's slug, in URLs (`/downloads/:collection`). */
 	name: string;
 	title: string;
-	/** In the order the editor set; names may repeat. Absent: none. */
-	dimensions?: Dimension[];
 	items: DownloadItem[];
 }
 
@@ -196,7 +196,7 @@ export interface ConflictResponse<T> extends ErrorResponse {
 //
 //   GET /editor/news                PaginatedResponse<EditorNewsPostSummary>
 //   GET /editor/news/:id            EditorNewsPost
-//   GET /editor/gallery/collections EditorCollection[], by slug
+//   GET /editor/gallery/collections EditorGalleryCollection[], by slug
 //   GET /editor/gallery/images      PaginatedResponse<EditorGalleryImage>
 //   GET /editor/gallery/images/:id  EditorGalleryImage
 //   GET /editor/gallery/tags        EditorGalleryTags
@@ -276,8 +276,16 @@ export type EditorMapSeason = MapSeason & EditorFields;
 /** A news post in a list: everything but its content. */
 export type EditorNewsPostSummary = Omit<EditorNewsPost, "content">;
 
-/** A download item in a list: everything but its description. */
-export type EditorDownloadItemSummary = Omit<EditorDownloadItem, "desc">;
+/**
+ * A download item in a list: without its description, and how many dimensions
+ * it has, not the dimensions.
+ */
+export type EditorDownloadItemSummary = Omit<
+	EditorDownloadItem,
+	"desc" | "dimensions"
+> & {
+	dimensionCount: number;
+};
 
 /** A map season in a list: how many dimensions it has, not the dimensions. */
 export type EditorMapSeasonSummary = Omit<EditorMapSeason, "dimensions"> & {
@@ -288,10 +296,13 @@ export type EditorMapSeasonSummary = Omit<EditorMapSeason, "dimensions"> & {
 export interface EditorCollection extends EditorAuditFields {
 	slug: string;
 	title: string;
-	/** Absent: none. */
-	dimensions?: Dimension[];
 	/** Every item in it, public or not (deleting it deletes them all). */
 	itemCount: number;
+}
+
+export interface EditorGalleryCollection extends EditorCollection {
+	/** Absent: none. */
+	dimensions?: Dimension[];
 }
 
 // Bulk actions at /editor/<items>/bulk (e.g. /editor/gallery/images/bulk):
@@ -383,6 +394,8 @@ export type DraftSummary = (
 				Partial<DownloadItemFields> & DraftOptions,
 				"collection" | "title" | "imageUrl" | "visible"
 			>;
+			/** How many dimensions it has so far, not the dimensions. */
+			dimensionCount: number;
 	  }
 	| {
 			type: "maps";
@@ -394,13 +407,20 @@ export type DraftSummary = (
 			dimensionCount: number;
 	  }
 	| {
-			type: CollectionDraftType;
+			type: "gallery-collections";
 			fields: Pick<
 				Partial<CollectionFields> & DraftOptions,
 				"slug" | "title" | "visible"
 			>;
 			/** How many dimensions it has so far, not the dimensions. */
 			dimensionCount: number;
+	  }
+	| {
+			type: "downloads-collections";
+			fields: Pick<
+				Partial<CollectionFields> & DraftOptions,
+				"slug" | "title" | "visible"
+			>;
 	  }
 ) &
 	Omit<Draft, "type" | "fields">;

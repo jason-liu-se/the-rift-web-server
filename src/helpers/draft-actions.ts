@@ -17,15 +17,18 @@ import type {
 	DraftPublishRequest,
 	DraftSaveRequest
 } from "../api/draft-requests.ts";
-import { FIELD_SCHEMAS, parseUpdate } from "../api/editor-requests.ts";
+import {
+	COLLECTION_SCHEMAS,
+	FIELD_SCHEMAS,
+	parseUpdate
+} from "../api/editor-requests.ts";
 import {
 	type EditorItemBody,
 	parseEditorItem,
 	draft as draftResponse,
-	editorCollection,
+	parseEditorCollection,
 	parseResponse
 } from "../api/response-schemas.ts";
-import { collectionCreateRequest } from "../api/write-schemas.ts";
 import {
 	itemNotFound,
 	writtenCollection,
@@ -64,7 +67,7 @@ function parsePublished(
 	published: unknown
 ): PublishedBody {
 	return isCollectionDraftType(type)
-		? parseResponse(editorCollection, published)
+		? parseEditorCollection(COLLECTION_DRAFT_TYPES[type], published)
 		: parseEditorItem(type, published);
 }
 
@@ -249,7 +252,9 @@ async function writeCollection(
 ): Promise<Published> {
 	const { target } = stored;
 	// Every field is required, as for a create.
-	const { slug, createId, ...changes } = collectionCreateRequest.parse({
+	const { slug, createId, ...changes } = COLLECTION_SCHEMAS[
+		typeName
+	].create.parse({
 		...stored.fields,
 		...(visible !== undefined && { visible }),
 		...(target && { slug: target.id }),

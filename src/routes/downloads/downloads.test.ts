@@ -73,7 +73,10 @@ describe("GET /downloads", () => {
 	it("returns every visible collection with its items, sorted by slug", async () => {
 		await Promise.all([
 			seedDownloads({ packs: [PACK], empty: [] }),
-			seedDownloads({ maps: [MAP] }, { dimensions: [NETHER] }),
+			seedDownloads(
+				{ maps: [{ ...MAP, dimensions: [NETHER] }] },
+				{ dimensions: [NETHER] }
+			),
 			seedDownloads({ hidden: [item("h")] }, { visible: false }),
 			seedDownloads({ other: [] }).then(() =>
 				collection("downloads", "items").insertOne(
@@ -85,14 +88,13 @@ describe("GET /downloads", () => {
 		const res = await request(app).get("/downloads").expect(200);
 
 		// toEqual: only the contract's fields, with _id as id and no __v;
-		// collections stored without dimensions are sent without them
+		// items' dimensions are sent; ones stored on a collection aren't
 		expect(res.body).toEqual([
 			{ name: "empty", title: "Title empty", items: [] },
 			{
 				name: "maps",
 				title: "Title maps",
-				dimensions: [NETHER],
-				items: [withId(MAP)]
+				items: [{ ...withId(MAP), dimensions: [NETHER] }]
 			},
 			{ name: "other", title: "Title other", items: [] },
 			{
