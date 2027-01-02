@@ -35,8 +35,7 @@ const DOWNLOAD = {
 	collection: "art",
 	title: "World",
 	desc: "",
-	downloadUrl: "https://example.com/world.zip",
-	imageUrl: IMAGE
+	downloadUrl: "https://example.com/world.zip"
 };
 
 // Seasons are unique.
@@ -101,6 +100,12 @@ describe.each(TYPES)(
 			...extra
 		});
 
+		// A download's only images are its dimensions'.
+		const withImage = (imageUrl: string) =>
+			type === "downloads"
+				? { dimensions: [{ ...DIMENSION, imageUrl }] }
+				: { imageUrl };
+
 		const create = async (extra: object = {}) =>
 			(await editor.post(items, newItem(extra)).expect(201)).body;
 
@@ -163,7 +168,7 @@ describe.each(TYPES)(
 			const kept = await editor
 				.patch(`${items}/${id}`, {
 					startingRevision: 2,
-					imageUrl: OTHER_IMAGE
+					...withImage(OTHER_IMAGE)
 				})
 				.expect(200);
 			expect(kept.body.colour).toEqual(CHOSEN);
@@ -223,22 +228,33 @@ describe.each(TYPES)(
 		});
 
 		it.each([
-			["a new image", { imageUrl: OTHER_IMAGE }, undefined],
-			["the same image", { imageUrl: IMAGE }, PHOTO],
+			["a new image", OTHER_IMAGE, {}, undefined],
+			["the same image", IMAGE, {}, PHOTO],
 			[
 				"a new image with its colour",
-				{ imageUrl: OTHER_IMAGE, colour: { ...PHOTO, hex: "#abcdef" } },
+				OTHER_IMAGE,
+				{ colour: { ...PHOTO, hex: "#abcdef" } },
 				{ ...PHOTO, hex: "#abcdef" }
 			]
-		])("follows %s when sampled", async (_name, changes, expected) => {
-			const { id } = await create({ colour: PHOTO });
+		])(
+			"follows %s when sampled",
+			async (_name, imageUrl, changes, expected) => {
+				const { id } = await create({
+					...withImage(IMAGE),
+					colour: PHOTO
+				});
 
-			const res = await editor
-				.patch(`${items}/${id}`, { startingRevision: 1, ...changes })
-				.expect(200);
+				const res = await editor
+					.patch(`${items}/${id}`, {
+						startingRevision: 1,
+						...withImage(imageUrl),
+						...changes
+					})
+					.expect(200);
 
-			expect(res.body.colour).toEqual(expected);
-		});
+				expect(res.body.colour).toEqual(expected);
+			}
+		);
 
 		it("drops a key it doesn't have", async () => {
 			await create({ colour: { ...PHOTO, extra: true } });

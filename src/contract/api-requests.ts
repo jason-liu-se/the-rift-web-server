@@ -214,7 +214,6 @@ export interface DownloadItemFields {
 	title: string;
 	desc: string;
 	downloadUrl: string;
-	imageUrl: string;
 	/** The world's dimensions. Absent: none (updates: unchanged). */
 	dimensions?: Dimension[];
 	/** null makes it automatic again (updates). */

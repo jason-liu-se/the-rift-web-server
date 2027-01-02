@@ -112,7 +112,6 @@ const downloadItem = z.toZod<DownloadItem>()(
 		title: z.string(),
 		desc: z.string(),
 		downloadUrl: z.string(),
-		imageUrl: z.string(),
 		dimensions: optionalDimensions,
 		colour: itemColour.optional()
 	})
@@ -381,7 +380,6 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: downloadItemFields.draft.pick({
 					collection: true,
 					title: true,
-					imageUrl: true,
 					colour: true,
 					visible: true
 				}),
