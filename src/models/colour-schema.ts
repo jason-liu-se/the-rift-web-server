@@ -8,7 +8,7 @@ export const COLOUR_SOURCES = [
 
 export const colourSchema = new mongoose.Schema<ItemColour>(
 	{
-		hex: { type: String, required: true },
+		hex: { type: String },
 		source: { type: String, enum: COLOUR_SOURCES, required: true }
 	},
 	{ _id: false, id: false }

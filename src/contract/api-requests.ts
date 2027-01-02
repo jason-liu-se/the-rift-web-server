@@ -193,7 +193,7 @@ export interface NewsPostFields {
 	content: string;
 	/** null removes it (updates). */
 	imageUrl?: string | null;
-	/** null removes it (updates). */
+	/** null makes it automatic again (updates). */
 	colour?: ItemColour | null;
 }
 
@@ -204,7 +204,7 @@ export interface GalleryImageFields {
 	imageUrl: string;
 	/** Lowercased, trimmed, and deduplicated by the server. */
 	tags?: string[];
-	/** null removes it (updates). */
+	/** null makes it automatic again (updates). */
 	colour?: ItemColour | null;
 }
 
@@ -217,6 +217,8 @@ export interface DownloadItemFields {
 	imageUrl: string;
 	/** The world's dimensions. Absent: none (updates: unchanged). */
 	dimensions?: Dimension[];
+	/** null makes it automatic again (updates). */
+	colour?: ItemColour | null;
 	/** Ascending; items without one come last, by title. null removes it. */
 	sortOrder?: number | null;
 }
@@ -227,6 +229,8 @@ export interface MapSeasonFields {
 	imageUrl?: string | null;
 	/** Absent: none. */
 	dimensions?: MapDimension[];
+	/** null makes it automatic again (updates). */
+	colour?: ItemColour | null;
 }
 
 /** Publishing options every create and update may set. */

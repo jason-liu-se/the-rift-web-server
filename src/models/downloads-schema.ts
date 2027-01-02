@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { type Audited, auditedFields } from "./audit-fields.ts";
 import { type Dimension, dimensionSchema } from "./dimension-schema.ts";
+import { colourSchema } from "./colour-schema.ts";
+import type { ItemColour } from "../contract/api-responses.ts";
 import { blankableText } from "./text-field.ts";
 import {
 	COLLECTIONS_COLLECTION,
@@ -19,6 +21,7 @@ export interface DownloadItem extends Audited {
 	readonly downloadUrl: string;
 	readonly imageUrl: string;
 	readonly dimensions?: Dimension[];
+	readonly colour?: ItemColour;
 	readonly sortOrder?: number;
 }
 
@@ -30,6 +33,7 @@ const downloadItemSchema = new mongoose.Schema<DownloadItem>(
 		downloadUrl: { type: String, required: true },
 		imageUrl: { type: String, required: true },
 		dimensions: { type: [dimensionSchema] },
+		colour: { type: colourSchema },
 		sortOrder: { type: Number },
 		...auditedFields
 	},

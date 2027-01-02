@@ -44,7 +44,6 @@ import type {
 	SessionUser,
 	SiteAnalytics
 } from "../contract/api-responses.ts";
-import { COLOUR_SOURCES } from "../models/colour-schema.ts";
 import type {
 	CollectionTypeName,
 	ContentTypeName
@@ -53,7 +52,10 @@ import type {
 const isoDate = z.date().transform((date) => date.toISOString());
 
 const itemColour = z.toZod<ItemColour>()(
-	z.object({ hex: z.string(), source: z.enum(COLOUR_SOURCES) })
+	z.discriminatedUnion("source", [
+		z.object({ source: z.literal("photo"), hex: z.string() }),
+		z.object({ source: z.literal("editor"), hex: z.string().optional() })
+	])
 );
 
 const newsPost = z.toZod<NewsPost>()(
@@ -79,7 +81,11 @@ export const galleryImage = z.toZod<GalleryImage>()(
 	})
 );
 
-const dimension = z.object({ name: z.string(), imageUrl: z.string() });
+const dimension = z.object({
+	name: z.string(),
+	imageUrl: z.string(),
+	colour: itemColour.optional()
+});
 
 // Optional: content stored before dimensions has none.
 const optionalDimensions = z.array(dimension).optional();
@@ -107,7 +113,8 @@ const downloadItem = z.toZod<DownloadItem>()(
 		desc: z.string(),
 		downloadUrl: z.string(),
 		imageUrl: z.string(),
-		dimensions: optionalDimensions
+		dimensions: optionalDimensions,
+		colour: itemColour.optional()
 	})
 );
 
@@ -135,7 +142,8 @@ const mapSeason = z.toZod<MapSeason>()(
 					perspective: z.string()
 				})
 			)
-			.optional()
+			.optional(),
+		colour: itemColour.optional()
 	})
 );
 
@@ -374,6 +382,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 					collection: true,
 					title: true,
 					imageUrl: true,
+					colour: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),
@@ -384,6 +393,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: mapSeasonFields.draft.pick({
 					season: true,
 					imageUrl: true,
+					colour: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),

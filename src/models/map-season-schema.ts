@@ -5,6 +5,8 @@ import {
 	auditedFields
 } from "./audit-fields.ts";
 import { type Dimension, dimensionFields } from "./dimension-schema.ts";
+import { colourSchema } from "./colour-schema.ts";
+import type { ItemColour } from "../contract/api-responses.ts";
 import { blankableText } from "./text-field.ts";
 
 export interface MapDimension extends Dimension {
@@ -16,6 +18,7 @@ export interface MapSeason extends Audited {
 	readonly season: number;
 	readonly imageUrl?: string;
 	readonly dimensions?: MapDimension[];
+	readonly colour?: ItemColour;
 }
 
 const mapDimensionSchema = new mongoose.Schema<MapDimension>(
@@ -33,6 +36,7 @@ const mapSeasonSchema = new mongoose.Schema<MapSeason>(
 		season: { type: Number, required: true, unique: true },
 		imageUrl: { type: String },
 		dimensions: { type: [mapDimensionSchema] },
+		colour: { type: colourSchema },
 		...auditedFields
 	},
 	AUDITED_SCHEMA_OPTIONS

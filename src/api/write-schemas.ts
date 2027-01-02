@@ -40,8 +40,7 @@ import type {
 	NewsDraftOptions,
 	NewsPostFields
 } from "../contract/api-requests.ts";
-import type { Dimension } from "../contract/api-responses.ts";
-import { COLOUR_SOURCES } from "../models/colour-schema.ts";
+import type { Dimension, ItemColour } from "../contract/api-responses.ts";
 import { isAllowedImageUrl } from "../api/images.ts";
 import { inlineMarkdownProblem, markdownProblem } from "./markdown.ts";
 import { collectionSlug, normaliseTags, queryFor } from "./query-schemas.ts";
@@ -74,17 +73,20 @@ export const tagList = z
 	.transform(normaliseTags)
 	.pipe(z.array(z.string()).max(MAX_TAGS_PER_IMAGE, tooManyTags));
 
+const hex = z
+	.string()
+	.regex(/^#[0-9a-f]{6}$/, "must be a lowercase #rrggbb colour");
+
 // Part of the field's type, so drafts check it too.
-const colour = z.object({
-	hex: z
-		.string()
-		.regex(/^#[0-9a-f]{6}$/, "must be a lowercase #rrggbb colour"),
-	source: z.enum(COLOUR_SOURCES)
-});
+const colour = z.discriminatedUnion("source", [
+	z.object({ source: z.literal("photo"), hex }),
+	z.object({ source: z.literal("editor"), hex: hex.optional() })
+]) satisfies z.ZodType<ItemColour>;
 
 const dimension = z.object({
 	name: requiredText(MAX_DIMENSION_NAME_LENGTH),
-	imageUrl: url
+	imageUrl: url,
+	colour: colour.optional()
 });
 
 function dimensionList<Item extends typeof dimension>(item: Item) {
@@ -120,13 +122,15 @@ const downloadShape = z.object({
 	downloadUrl: webUrl,
 	imageUrl: url,
 	dimensions: dimensionList(dimension).optional(),
+	colour: colour.nullable().optional(),
 	sortOrder: z.number().int().nullable().optional()
 }) satisfies z.ZodType<DownloadItemFields>;
 
 const mapSeasonShape = z.object({
 	season: z.number().int().min(0),
 	imageUrl: url.nullable().optional(),
-	dimensions: dimensionList(mapDimension).optional()
+	dimensions: dimensionList(mapDimension).optional(),
+	colour: colour.nullable().optional()
 }) satisfies z.ZodType<MapSeasonFields>;
 
 // Reports a problem with one field (by path), unless the field is absent. An

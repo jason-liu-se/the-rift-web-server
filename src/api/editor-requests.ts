@@ -7,6 +7,7 @@ import type {
 	FieldChanges,
 	StoredItem
 } from "../types/editor-content.ts";
+import { colourUpdateFields } from "../helpers/colours.ts";
 import { newsCreateFields, newsUpdateFields } from "../helpers/news-dates.ts";
 import {
 	collectionCreateRequest,
@@ -77,7 +78,14 @@ export function parseUpdate(
 		const { startingRevision, ...parsed } = z
 			.intersection(updateOptions, fields)
 			.parse(body);
-		return { startingRevision, fields: parsed, changesFor: () => parsed };
+		return {
+			startingRevision,
+			fields: parsed,
+			changesFor: (current) => ({
+				...parsed,
+				...colourUpdateFields(current, parsed)
+			})
+		};
 	}
 	const { startingRevision, date, ...parsed } = z
 		.intersection(z.intersection(updateOptions, newsDateOption), fields)
@@ -87,6 +95,7 @@ export function parseUpdate(
 		fields: parsed,
 		changesFor: (current) => ({
 			...parsed,
+			...colourUpdateFields(current, parsed),
 			...newsUpdateFields(current, { ...parsed, date }, now)
 		})
 	};

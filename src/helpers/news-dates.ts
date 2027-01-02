@@ -3,7 +3,9 @@
 // visible and its date has come; going live by date writes nothing, so
 // `wasPublic` (whether it had been public by its last write) is updated on
 // every write instead.
+import type { ItemColour } from "../contract/api-responses.ts";
 import { BadRequestError } from "../errors/bad-request-error.ts";
+import { changesColour } from "./colours.ts";
 
 interface NewsState {
 	readonly visible?: boolean;
@@ -11,6 +13,7 @@ interface NewsState {
 	readonly wasPublic?: boolean;
 	readonly title?: unknown;
 	readonly content?: unknown;
+	readonly colour?: unknown;
 }
 
 export interface NewsChanges {
@@ -19,6 +22,7 @@ export interface NewsChanges {
 	readonly date?: string;
 	readonly title?: string;
 	readonly content?: string;
+	readonly colour?: ItemColour | null;
 }
 
 function isPublic({ visible, date }: NewsState, now: Date): boolean {
@@ -66,8 +70,8 @@ export function newsCreateFields(
 }
 
 // The date fields an update changes: the date (if it moves), `wasPublic`
-// (once the post has been public), and `editedAt` (when the title or content
-// changes after the post had been public, whether by a write or its date).
+// (once the post has been public), and `editedAt` (when the title, content, or
+// colour changes after the post had been public, whether by a write or its date).
 export function newsUpdateFields(
 	current: NewsState,
 	changes: NewsChanges,
@@ -81,7 +85,9 @@ export function newsUpdateFields(
 	};
 	const edited =
 		(changes.title !== undefined && changes.title !== current.title) ||
-		(changes.content !== undefined && changes.content !== current.content);
+		(changes.content !== undefined &&
+			changes.content !== current.content) ||
+		changesColour(current.colour as ItemColour | undefined, changes.colour);
 
 	return {
 		...(date && { date }),

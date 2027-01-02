@@ -58,15 +58,21 @@ import type {
 } from "./api-requests.ts";
 
 /**
- * The colour stored with a news post or gallery image, which the website
- * shades it with.
+ * The colour the website shades an item or dimension with. The website samples
+ * it; the server never does.
+ *
+ * Automatic is `photo`, or no colour at all (not sampled yet: the website
+ * samples the image and fills it in). It follows the image: an update that
+ * changes the image without sending a colour removes the old sample. A
+ * download's or map season's is meant to be its first dimension's.
+ *
+ * `editor` is an editor's choice, kept when the image changes. Without a
+ * `hex`, they chose to have no colour.
+ *
+ * `hex` is lowercase `#rrggbb`.
  */
-export interface ItemColour {
-	/** Lowercase `#rrggbb`. */
-	hex: string;
-	/** Sampled from the item's picture, or chosen by an editor. */
-	source: "photo" | "editor";
-}
+export type ItemColour =
+	{ source: "photo"; hex: string } | { source: "editor"; hex?: string };
 
 export interface NewsPost {
 	id: string;
@@ -75,9 +81,9 @@ export interface NewsPost {
 	date: string;
 	content: string;
 	imageUrl?: string;
-	/** Absent: none. */
+	/** Absent: automatic, not sampled yet. */
 	colour?: ItemColour;
-	/** ISO 8601; when the title or content last changed after it went live. */
+	/** ISO 8601; when the title, content, or colour last changed after it went live. */
 	editedAt?: string;
 }
 
@@ -87,7 +93,7 @@ export interface GalleryImage {
 	caption: string;
 	/** Lowercase and unique. */
 	tags: string[];
-	/** Absent: none. */
+	/** Absent: automatic, not sampled yet. */
 	colour?: ItemColour;
 }
 
@@ -95,6 +101,8 @@ export interface GalleryImage {
 export interface Dimension {
 	name: string;
 	imageUrl: string;
+	/** Absent: automatic, not sampled yet. */
+	colour?: ItemColour;
 }
 
 /** A gallery, e.g. `{ slug: "season5", title: "Season 5", dimensions: [] }`. */
@@ -117,6 +125,8 @@ export interface DownloadItem {
 	imageUrl: string;
 	/** In the order the editor set; names may repeat. Absent: none. */
 	dimensions?: Dimension[];
+	/** Absent: automatic, not sampled yet. */
+	colour?: ItemColour;
 }
 
 /** Only groups its items. */
@@ -142,6 +152,8 @@ export interface MapSeason {
 	imageUrl?: string;
 	/** Absent: none. */
 	dimensions?: MapDimension[];
+	/** Absent: automatic, not sampled yet. */
+	colour?: ItemColour;
 }
 
 /** Changes on every edit to the site's content. */
@@ -412,7 +424,7 @@ export type DraftSummary = (
 			type: "downloads";
 			fields: Pick<
 				Partial<DownloadItemFields> & DraftOptions,
-				"collection" | "title" | "imageUrl" | "visible"
+				"collection" | "title" | "imageUrl" | "colour" | "visible"
 			>;
 			/** How many dimensions it has so far, not the dimensions. */
 			dimensionCount: number;
@@ -421,7 +433,7 @@ export type DraftSummary = (
 			type: "maps";
 			fields: Pick<
 				Partial<MapSeasonFields> & DraftOptions,
-				"season" | "imageUrl" | "visible"
+				"season" | "imageUrl" | "colour" | "visible"
 			>;
 			/** How many dimensions it has so far, not the dimensions. */
 			dimensionCount: number;

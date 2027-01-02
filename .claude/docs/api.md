@@ -271,8 +271,13 @@ against `IMAGE_URL_PREFIXES` (`src/config/images.ts`) and news markdown with
 web, email, or relative links; titles inline only. `marked` is pinned to the
 website's version, so the server checks the tokens the website renders. News
 dates and `editedAt` follow `src/helpers/news-dates.ts` once the stored post is
-read. A news post's and a gallery image's optional `colour` is only checked and
-stored (the website works it out), so changing the image leaves it as it was.
+read. Items' and dimensions' optional `colour` (`ItemColour` in the contract) is
+only checked and stored: the website samples it. `src/helpers/colours.ts` holds
+the update rules: a sampled colour is removed when its image (or the first
+dimension's) changes without a new one, and an editor's choice is kept.
+
+Downloads and map seasons take their automatic colour from their first
+dimension; choosing it is the website's job and isn't built yet.
 
 Creates send a client UUID (`createId`, unique and sparse on every model): a
 repeat returns the item already made (`200`, not `201`), without checking the
