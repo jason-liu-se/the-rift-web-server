@@ -78,7 +78,8 @@ export const galleryImage = z.toZod<GalleryImage>()(
 		// Images stored before tags have none.
 		tags: z.array(z.string()).default([]),
 		colour: itemColour.optional(),
-		builder: z.string().optional(),
+		// Images stored before builders have none.
+		builders: z.array(z.string()).default([]),
 		photographer: z.string().optional()
 	})
 );
@@ -373,7 +374,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 					imageUrl: true,
 					colour: true,
 					tags: true,
-					builder: true,
+					builders: true,
 					photographer: true,
 					visible: true
 				}),

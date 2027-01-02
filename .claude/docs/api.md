@@ -266,9 +266,9 @@ through `src/api/write-schemas.ts`. Each content type has one object of its
 fields' types and caps (`src/config/content-limits.ts`), in three variants:
 `full` for a whole item, `patch` for an update's fields, and `draft` (types and
 caps only, every field optional). `full` and `patch` also check every image URL
-against `IMAGE_URL_PREFIXES` (`src/config/images.ts`), gallery images' `builder`
-and `photographer` as Minecraft usernames (old accounts' spaces, periods,
-hyphens, and longer names pass), and news markdown with `marked`
+against `IMAGE_URL_PREFIXES` (`src/config/images.ts`), gallery images'
+`builders` and `photographer` as Minecraft usernames (old accounts' spaces,
+periods, hyphens, and longer names pass), and news markdown with `marked`
 (`src/api/markdown.ts`): no raw HTML, only allowlisted images, and only web,
 email, or relative links; titles inline only. `marked` is pinned to the
 website's version, so the server checks the tokens the website renders. News

@@ -30,7 +30,10 @@ const FIELDS = {
 	caption: "Caption",
 	imageUrl: "https://i.ibb.co/abc/banner.png"
 };
-const CREDITS = { builder: "Alex_Builds", photographer: "steve99" };
+const CREDITS = {
+	builders: ["Alex_Builds", "notch"],
+	photographer: "steve99"
+};
 
 const stored = () => collection("gallery", "images");
 const newImage = (extra: object = {}) => ({
@@ -61,9 +64,15 @@ async function readEverywhere(id: string) {
 	return [one.body, list.body.items[0], open.body.items[0], single.body];
 }
 
+// As sent: builders are always a list.
 function expectNoCredits(body: object) {
-	expect(body).not.toHaveProperty("builder");
+	expect(body).toHaveProperty("builders", []);
 	expect(body).not.toHaveProperty("photographer");
+}
+
+function expectNoneStored(document: object = {}) {
+	expect(document).not.toHaveProperty("builders");
+	expect(document).not.toHaveProperty("photographer");
 }
 
 describe("gallery image credits", () => {
@@ -77,51 +86,60 @@ describe("gallery image credits", () => {
 
 	it.each([
 		["absent", {}],
-		["null", { builder: null, photographer: null }]
-	])("are left out when a create's are %s", async (_name, extra) => {
+		["empty", { builders: [], photographer: null }]
+	])("are none when a create's are %s", async (name, extra) => {
 		const image = await create(extra);
 
 		for (const read of [image, ...(await readEverywhere(image.id))]) {
 			expectNoCredits(read);
 		}
 		const [document] = await stored().find().toArray();
-		expectNoCredits(document ?? {});
+		expect(document?.["builders"]).toEqual(
+			name === "empty" ? [] : undefined
+		);
+		expect(document).not.toHaveProperty("photographer");
 	});
 
-	it("are left out for images stored before them", async () => {
+	it("are none for images stored before them", async () => {
 		const _id = new Types.ObjectId();
 		await stored().insertOne({ _id, ...FIELDS });
 
 		for (const read of await readEverywhere(_id.toHexString())) {
 			expectNoCredits(read);
 		}
+		const [document] = await stored().find().toArray();
+		expectNoneStored(document);
 	});
 
-	it("are changed, kept when not sent, and removed by null", async () => {
+	it("are changed, kept when not sent, and removed", async () => {
 		const { id } = await create(CREDITS);
 		const before = await mongoManager.getContentVersion();
 
 		const changed = await editor
-			.patch(`${ITEMS}/${id}`, { startingRevision: 1, builder: "Sam" })
+			.patch(`${ITEMS}/${id}`, {
+				startingRevision: 1,
+				builders: ["Sam"]
+			})
 			.expect(200);
-		expect(changed.body).toMatchObject({ ...CREDITS, builder: "Sam" });
+		expect(changed.body).toMatchObject({ ...CREDITS, builders: ["Sam"] });
 		expect(await mongoManager.getContentVersion()).not.toBe(before);
 
 		const kept = await editor
 			.patch(`${ITEMS}/${id}`, { startingRevision: 2, caption: "New" })
 			.expect(200);
-		expect(kept.body).toMatchObject({ ...CREDITS, builder: "Sam" });
+		expect(kept.body).toMatchObject({ ...CREDITS, builders: ["Sam"] });
 
 		const removed = await editor
 			.patch(`${ITEMS}/${id}`, {
 				startingRevision: 3,
-				builder: null,
+				builders: [],
 				photographer: null
 			})
 			.expect(200);
 		expectNoCredits(removed.body);
 		const [document] = await stored().find().toArray();
-		expectNoCredits(document ?? {});
+		expect(document?.["builders"]).toEqual([]);
+		expect(document).not.toHaveProperty("photographer");
 	});
 
 	it.each([
@@ -133,12 +151,54 @@ describe("gallery image credits", () => {
 		["an old name with a hyphen", "y-93", "y-93"],
 		["the longest", "a".repeat(25), "a".repeat(25)]
 	])("accept %s", async (_name, builder, expected) => {
-		const image = await create({ builder });
+		const image = await create({
+			builders: [builder],
+			photographer: builder
+		});
 
-		expect(image.builder).toBe(expected);
+		expect(image.builders).toEqual([expected]);
+		expect(image.photographer).toBe(expected);
 	});
 
-	describe.each(["builder", "photographer"])("a malformed %s", (field) => {
+	it("keep the builders' order, dropping repeats ignoring case", async () => {
+		const image = await create({
+			builders: ["Zed", " alex ", "ZED", "Alex", "bo"]
+		});
+
+		expect(image.builders).toEqual(["Zed", "alex", "bo"]);
+	});
+
+	const names = (count: number) =>
+		Array.from({ length: count }, (_, index) => `builder${index}`);
+
+	it("take at most 10 builders, counted before repeats go", async () => {
+		await create({ builders: names(10) });
+
+		for (const builders of [names(11), Array<string>(11).fill("Sam")]) {
+			const res = await editor
+				.post(ITEMS, newImage({ builders }))
+				.expect(400);
+			expect(res.body.error).toContain("builders: at most 10 builders");
+		}
+	});
+
+	it.each([
+		["null", null, "builders:"],
+		["a string", "Sam", "builders:"],
+		["a bad entry", ["Sam", "sam", "<b>"], "builders.2:"],
+		["an empty entry", [""], "builders.0:"]
+	])("refuse builders as %s", async (_name, builders, path) => {
+		const res = await editor
+			.post(ITEMS, newImage({ builders }))
+			.expect(400);
+
+		expect(res.body.error).toContain(path);
+	});
+
+	describe.each([
+		["builders", "builders.0", (name: unknown) => [name]],
+		["photographer", "photographer", (name: unknown) => name]
+	])("a malformed name in %s", (field, path, toValue) => {
 		it.each([
 			["an empty string", ""],
 			["only spaces", "   "],
@@ -149,8 +209,9 @@ describe("gallery image credits", () => {
 			["a non-ASCII letter", "Zoë"],
 			["a line break", "Ste\nve"],
 			["not a string", 5]
-		])("is refused with 400 for %s", async (_name, value) => {
+		])("is refused with 400 for %s", async (_name, name) => {
 			const { id } = await create();
+			const value = toValue(name);
 
 			const created = await editor
 				.post(ITEMS, newImage({ [field]: value }))
@@ -162,10 +223,31 @@ describe("gallery image credits", () => {
 				})
 				.expect(400);
 
-			expect(created.body.error).toContain(`${field}:`);
-			expect(updated.body.error).toContain(`${field}:`);
+			expect(created.body.error).toContain(`${path}:`);
+			expect(updated.body.error).toContain(`${path}:`);
 			expect(await stored().countDocuments()).toBe(1);
 		});
+	});
+
+	it.each([
+		["asc", ["b", "a", "c"]],
+		["desc", ["c", "a", "b"]]
+	])("sort the editor list ignoring case (%s)", async (order, expected) => {
+		for (const [caption, builders] of [
+			["a", ["bob"]],
+			["b", ["Alice"]],
+			["c", ["Carol"]]
+		] as const) {
+			await create({ caption, builders });
+		}
+
+		const res = await editor
+			.get(`${ITEMS}?sort=builders&order=${order}`)
+			.expect(200);
+
+		expect(
+			res.body.items.map((item: { caption: string }) => item.caption)
+		).toEqual(expected);
 	});
 
 	it("are stored per image by a bulk create", async () => {
@@ -212,7 +294,7 @@ describe("gallery image credits", () => {
 		await editor
 			.put(`/editor/drafts/${id}`, {
 				type: "gallery",
-				fields: { ...FIELDS, builder: "" }
+				fields: { ...FIELDS, builders: ["Sam", "@Sam"] }
 			})
 			.expect(201);
 
@@ -220,17 +302,36 @@ describe("gallery image credits", () => {
 			.post(`/editor/drafts/${id}/publish`, {})
 			.expect(400);
 
-		expect(res.body.error).toContain("builder:");
+		expect(res.body.error).toContain("builders.1:");
 		expect(await stored().countDocuments()).toBe(0);
 	});
 
+	it("can be cleared in an edit draft, read singly and in the list", async () => {
+		const image = await create(CREDITS);
+		const id = randomUUID();
+		const cleared = { builders: [], photographer: null };
+
+		await editor
+			.put(`/editor/drafts/${id}`, {
+				type: "gallery",
+				fields: { ...FIELDS, ...cleared },
+				target: { id: image.id, startingRevision: 1 }
+			})
+			.expect(201);
+		const read = await editor.get(`/editor/drafts/${id}`).expect(200);
+		const list = await editor.get("/editor/drafts").expect(200);
+
+		expect(read.body.fields).toMatchObject(cleared);
+		expect(list.body[0].fields).toMatchObject(cleared);
+	});
+
 	it.each([
-		["changes", { builder: "Sam" }, {}, "Sam"],
-		["keeps", {}, {}, CREDITS.builder],
-		["removes", { builder: null }, {}, undefined],
-		["copies", { builder: "Sam" }, { asNew: true }, "Sam"]
+		["changes", { builders: ["Sam"] }, {}, ["Sam"]],
+		["keeps", {}, {}, CREDITS.builders],
+		["removes", { builders: [] }, {}, []],
+		["copies", { builders: ["Sam"] }, { asNew: true }, ["Sam"]]
 	])(
-		"%s the image's builder when an edit draft is published",
+		"%s the image's builders when an edit draft is published",
 		async (_name, credit, options, expected) => {
 			const image = await create(CREDITS);
 			const id = randomUUID();
@@ -246,7 +347,7 @@ describe("gallery image credits", () => {
 				.post(`/editor/drafts/${id}/publish`, options)
 				.expect(200);
 
-			expect(published.body.builder).toBe(expected);
+			expect(published.body.builders).toEqual(expected);
 		}
 	);
 });

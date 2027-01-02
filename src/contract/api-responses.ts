@@ -95,8 +95,8 @@ export interface GalleryImage {
 	tags: string[];
 	/** Absent: automatic, not sampled yet. */
 	colour?: ItemColour;
-	/** The Minecraft username of who built it. Absent: unknown. */
-	builder?: string;
+	/** The Minecraft usernames of who built it. Empty: unknown. */
+	builders: string[];
 	/** The Minecraft username of who took it. Absent: unknown. */
 	photographer?: string;
 }
@@ -420,7 +420,7 @@ export type DraftSummary = (
 				| "imageUrl"
 				| "colour"
 				| "tags"
-				| "builder"
+				| "builders"
 				| "photographer"
 				| "visible"
 			>;

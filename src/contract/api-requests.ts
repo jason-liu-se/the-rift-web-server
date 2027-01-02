@@ -206,8 +206,11 @@ export interface GalleryImageFields {
 	tags?: string[];
 	/** null makes it automatic again (updates). */
 	colour?: ItemColour | null;
-	/** A Minecraft username; null removes it (updates). */
-	builder?: string | null;
+	/**
+	 * Minecraft usernames, kept in order; the server drops repeats ignoring
+	 * case. `[]` removes them all (updates).
+	 */
+	builders?: string[];
 	/** A Minecraft username; null removes it (updates). */
 	photographer?: string | null;
 }

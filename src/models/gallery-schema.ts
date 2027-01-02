@@ -20,8 +20,8 @@ export interface GalleryImage extends Audited {
 	/** Lowercase, trimmed, and unique; missing on images stored before tags. */
 	readonly tags?: string[];
 	readonly colour?: ItemColour;
-	/** Minecraft usernames. */
-	readonly builder?: string;
+	/** Minecraft usernames; `builders` is missing on images stored before it. */
+	readonly builders?: string[];
 	readonly photographer?: string;
 }
 
@@ -32,7 +32,7 @@ const galleryImageSchema = new mongoose.Schema<GalleryImage>(
 		imageUrl: { type: String, required: true },
 		tags: { type: [String], default: undefined },
 		colour: { type: colourSchema },
-		builder: { type: String },
+		builders: { type: [String], default: undefined },
 		photographer: { type: String },
 		...auditedFields
 	},

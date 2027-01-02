@@ -103,8 +103,9 @@ sets and shades them with. None, or source `photo`, is automatic (sampled from
 the image); `editor` is an editor's choice, and means no colour without a `hex`.
 `null` in an item's update makes it automatic again.
 
-Gallery images may name their `builder` and `photographer` (Minecraft usernames,
-never looked up); `null` in a write removes one.
+Gallery images may name their `builders` (a list) and `photographer` (Minecraft
+usernames, never looked up). In a write, `[]` removes the builders and `null`
+the photographer.
 
 Content reads (`/news` to `/maps/seasons`) also take `v`, the current `version`:
 only responses for it are cached (a year at Cloudflare's edge), and an edit

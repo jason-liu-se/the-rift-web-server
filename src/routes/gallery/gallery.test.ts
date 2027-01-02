@@ -25,10 +25,11 @@ const IMAGES = [
 	{ caption: "Third", imageUrl: "3.png", tags: ["build"] }
 ].map((image) => ({ _id: new Types.ObjectId(), ...image }));
 
-// What the routes send for IMAGES, newest first.
+// What the routes send for IMAGES, newest first (none names a builder).
 const NEWEST_FIRST = IMAGES.map(({ _id, ...fields }) => ({
 	id: _id.toHexString(),
-	...fields
+	...fields,
+	builders: []
 })).toReversed();
 
 const NETHER = { name: "nether", imageUrl: "nether.png" };

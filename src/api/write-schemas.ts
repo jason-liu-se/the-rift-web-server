@@ -11,6 +11,7 @@
 // keeps each object's output in step with the contract's *Fields type.
 import * as z from "zod";
 import {
+	MAX_BUILDERS_PER_IMAGE,
 	MAX_COLLECTION_TITLE_LENGTH,
 	MAX_DOWNLOAD_DESCRIPTION_LENGTH,
 	MAX_DOWNLOAD_TITLE_LENGTH,
@@ -66,6 +67,38 @@ const MINECRAFT_USERNAME = /^[A-Za-z0-9_ .-]+$/;
 
 const minecraftUsername = text(MAX_MINECRAFT_USERNAME_LENGTH);
 
+function usernameProblem(value: string): string | undefined {
+	return MINECRAFT_USERNAME.test(value)
+		? undefined
+		: "must be a Minecraft username";
+}
+
+// Keeps the order sent; of names differing only in case, the first.
+function uniqueNames(names: readonly string[]): string[] {
+	const byLowerCase = new Map<string, string>();
+	for (const name of names) {
+		const key = name.toLowerCase();
+		byLowerCase.set(key, byLowerCase.get(key) ?? name);
+	}
+	return [...byLowerCase.values()];
+}
+
+// Capped before removing repeats, as tags are.
+function builderList<Name extends z.ZodType<string>>(name: Name) {
+	return z
+		.array(name)
+		.max(
+			MAX_BUILDERS_PER_IMAGE,
+			`at most ${MAX_BUILDERS_PER_IMAGE} builders`
+		)
+		.transform(uniqueNames);
+}
+
+// Checked per name before repeats go, so an error's index is the one sent.
+const builders = builderList(
+	minecraftUsername.regex(MINECRAFT_USERNAME, "must be a Minecraft username")
+);
+
 const tooManyTags = { error: `at most ${MAX_TAGS_PER_IMAGE} tags` };
 
 // Capped before normalising too, so a huge list is refused unread.
@@ -120,7 +153,7 @@ const galleryShape = z.object({
 	imageUrl: url,
 	tags: tagList.optional(),
 	colour: colour.nullable().optional(),
-	builder: minecraftUsername.nullable().optional(),
+	builders: builders.optional(),
 	photographer: minecraftUsername.nullable().optional()
 }) satisfies z.ZodType<GalleryImageFields>;
 
@@ -172,15 +205,8 @@ const checkImageUrl: ContentCheck<{ imageUrl: string | null }> = (
 	check(ctx, ["imageUrl"], imageUrl, imageUrlProblem);
 };
 
-function usernameProblem(value: string): string | undefined {
-	return MINECRAFT_USERNAME.test(value)
-		? undefined
-		: "must be a Minecraft username";
-}
-
 const checkGalleryImage: ContentCheck<GalleryImageFields> = (fields, ctx) => {
 	checkImageUrl(fields, ctx);
-	check(ctx, ["builder"], fields.builder, usernameProblem);
 	check(ctx, ["photographer"], fields.photographer, usernameProblem);
 };
 
@@ -261,7 +287,11 @@ export const newsPostFields = variants(
 export const galleryImageFields = variants(
 	galleryShape,
 	galleryShape.partial(),
-	galleryShape.partial().extend(draftOptions.shape),
+	// Drafts check names' length only, until they're published.
+	galleryShape.partial().extend({
+		...draftOptions.shape,
+		builders: builderList(minecraftUsername).optional()
+	}),
 	checkGalleryImage
 );
 export const downloadItemFields = variants(

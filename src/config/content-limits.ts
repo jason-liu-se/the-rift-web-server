@@ -17,11 +17,13 @@ export const MAX_TAGS_PER_IMAGE = 5;
 export const MAX_TAG_LENGTH = 16;
 
 /**
- * A gallery image's builder and photographer. Current Minecraft names have at
+ * A gallery image's builders and photographer. Current Minecraft names have at
  * most 16 characters, but some older accounts have longer ones, and Mojang's
  * name lookup takes up to 25.
  */
 export const MAX_MINECRAFT_USERNAME_LENGTH = 25;
+
+export const MAX_BUILDERS_PER_IMAGE = 10;
 
 /** Any URL: images, downloads, links. */
 export const MAX_URL_LENGTH = 2000;
