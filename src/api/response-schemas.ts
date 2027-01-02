@@ -205,7 +205,9 @@ export const editorNewsPostSummary = z.toZod<EditorNewsPostSummary>()(
 );
 
 export const editorDownloadItemSummary = z.toZod<EditorDownloadItemSummary>()(
-	editorDownloadItem.omit({ desc: true, dimensions: true })
+	editorDownloadItem
+		.omit({ desc: true, dimensions: true })
+		.extend({ dimensionCount: z.number().int().min(0) })
 );
 
 export const editorMapSeasonSummary = z.toZod<EditorMapSeasonSummary>()(
@@ -364,6 +366,7 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 					imageUrl: true,
 					visible: true
 				}),
+				dimensionCount: z.number().int().min(0),
 				...draftFields
 			}),
 			z.object({

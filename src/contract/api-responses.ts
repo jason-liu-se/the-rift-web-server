@@ -276,11 +276,16 @@ export type EditorMapSeason = MapSeason & EditorFields;
 /** A news post in a list: everything but its content. */
 export type EditorNewsPostSummary = Omit<EditorNewsPost, "content">;
 
-/** A download item in a list: without its description or dimensions. */
+/**
+ * A download item in a list: without its description, and how many dimensions
+ * it has, not the dimensions.
+ */
 export type EditorDownloadItemSummary = Omit<
 	EditorDownloadItem,
 	"desc" | "dimensions"
->;
+> & {
+	dimensionCount: number;
+};
 
 /** A map season in a list: how many dimensions it has, not the dimensions. */
 export type EditorMapSeasonSummary = Omit<EditorMapSeason, "dimensions"> & {
@@ -389,6 +394,8 @@ export type DraftSummary = (
 				Partial<DownloadItemFields> & DraftOptions,
 				"collection" | "title" | "imageUrl" | "visible"
 			>;
+			/** How many dimensions it has so far, not the dimensions. */
+			dimensionCount: number;
 	  }
 	| {
 			type: "maps";

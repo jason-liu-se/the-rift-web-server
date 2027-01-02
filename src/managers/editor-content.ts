@@ -64,6 +64,12 @@ function storedItems(model: object): Model<StoredItem> {
 	return model as Model<StoredItem>;
 }
 
+// A list sends how many dimensions an item has, not the dimensions.
+const COUNT_DIMENSIONS: PipelineStage[] = [
+	{ $set: { dimensionCount: { $size: { $ifNull: ["$dimensions", []] } } } },
+	{ $unset: "dimensions" }
+];
+
 export const CONTENT_TYPES: Readonly<Record<ContentTypeName, ContentType>> = {
 	news: {
 		itemName: "news post",
@@ -97,7 +103,7 @@ export const CONTENT_TYPES: Readonly<Record<ContentTypeName, ContentType>> = {
 			desc: textSearch("desc")
 		},
 		sort: DOWNLOAD_ITEM_ORDER,
-		summary: [{ $unset: ["desc", "dimensions"] }],
+		summary: [...COUNT_DIMENSIONS, { $unset: "desc" }],
 		collectionModel: downloadCollectionModel
 	},
 	maps: {
@@ -111,14 +117,7 @@ export const CONTENT_TYPES: Readonly<Record<ContentTypeName, ContentType>> = {
 			dimensions: textSearch("dimensions.name")
 		},
 		sort: [{ $sort: { season: 1 } }],
-		summary: [
-			{
-				$set: {
-					dimensionCount: { $size: { $ifNull: ["$dimensions", []] } }
-				}
-			},
-			{ $unset: "dimensions" }
-		]
+		summary: COUNT_DIMENSIONS
 	}
 };
 

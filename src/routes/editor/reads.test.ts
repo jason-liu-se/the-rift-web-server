@@ -372,8 +372,8 @@ describe("GET /editor/downloads/items", () => {
 		).expect(200);
 
 		expect(res.body.items).toMatchObject([
-			{ title: "z", sortOrder: 1 },
-			{ title: "b" }
+			{ title: "z", sortOrder: 1, dimensionCount: 1 },
+			{ title: "b", dimensionCount: 0 }
 		]);
 		expect(res.body.items[0]).not.toHaveProperty("desc");
 		expect(res.body.items[0]).not.toHaveProperty("dimensions");

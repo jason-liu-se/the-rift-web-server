@@ -376,7 +376,7 @@ describe("GET /editor/drafts", () => {
 		]);
 	});
 
-	it("publishes a download draft's dimensions, on a new item and an edit", async () => {
+	it("counts a download draft's dimensions, and publishes them on a new item and an edit", async () => {
 		const dimensions = [{ name: "Nether", imageUrl: IMAGE }];
 		await collection("downloads", "collections").insertOne({
 			slug: "worlds"
@@ -393,6 +393,7 @@ describe("GET /editor/drafts", () => {
 			fields: { ...fields, dimensions }
 		});
 
+		const listed = await editor.get("/editor/drafts").expect(200);
 		const created = await editor
 			.post(`/editor/drafts/${id}/publish`, {})
 			.expect(200);
@@ -406,6 +407,8 @@ describe("GET /editor/drafts", () => {
 			.expect(200);
 
 		expect(draft.fields).toMatchObject({ dimensions });
+		expect(listed.body[0].dimensionCount).toBe(1);
+		expect(listed.body[0].fields).not.toHaveProperty("dimensions");
 		expect(created.body.dimensions).toEqual(dimensions);
 		expect(edited.body.dimensions).toEqual([]);
 	});

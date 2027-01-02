@@ -33,11 +33,12 @@ const SUMMARY_FIELDS = [
 ];
 
 const TYPES_WITH_DIMENSIONS: readonly DraftTypeName[] = [
+	"downloads",
 	"maps",
 	"gallery-collections"
 ];
 
-/** A draft in a list; a map season's or gallery's counts its dimensions. */
+/** A draft in a list; one of a type with dimensions counts them. */
 export type DraftSummary = StoredDraft & { readonly dimensionCount?: number };
 
 // The owner's drafts, most recently saved first, optionally of one type, with
