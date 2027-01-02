@@ -206,6 +206,10 @@ export interface GalleryImageFields {
 	tags?: string[];
 	/** null makes it automatic again (updates). */
 	colour?: ItemColour | null;
+	/** A Minecraft username; null removes it (updates). */
+	builder?: string | null;
+	/** A Minecraft username; null removes it (updates). */
+	photographer?: string | null;
 }
 
 export interface DownloadItemFields {

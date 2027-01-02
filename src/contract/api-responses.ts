@@ -95,6 +95,10 @@ export interface GalleryImage {
 	tags: string[];
 	/** Absent: automatic, not sampled yet. */
 	colour?: ItemColour;
+	/** The Minecraft username of who built it. Absent: unknown. */
+	builder?: string;
+	/** The Minecraft username of who took it. Absent: unknown. */
+	photographer?: string;
 }
 
 /** A world of a gallery, download, or map season, e.g. the nether, with its image. */
@@ -416,6 +420,8 @@ export type DraftSummary = (
 				| "imageUrl"
 				| "colour"
 				| "tags"
+				| "builder"
+				| "photographer"
 				| "visible"
 			>;
 	  }
