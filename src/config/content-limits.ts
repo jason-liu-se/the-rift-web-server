@@ -19,7 +19,7 @@ export const MAX_TAG_LENGTH = 16;
 /** Any URL: images, downloads, links. */
 export const MAX_URL_LENGTH = 2000;
 
-/** A collection's or map season's dimensions, and each one's name. */
+/** A gallery's, download's, or map season's dimensions, and each one's name. */
 export const MAX_DIMENSIONS = 10;
 export const MAX_DIMENSION_NAME_LENGTH = 60;
 

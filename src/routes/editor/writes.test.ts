@@ -799,25 +799,39 @@ describe("download item dimensions", () => {
 		expect(removed.body.dimensions).toEqual([]);
 	});
 
-	it("refuses an image outside the allowlist", async () => {
-		const res = await editor
-			.post(
-				"/editor/downloads/items",
-				await newItem({
-					dimensions: [
-						{
-							name: "Nether",
-							imageUrl: "https://example.com/n.png"
-						}
-					]
-				})
-			)
-			.expect(400);
+	it("refuses an image outside the allowlist, in a create and an update", async () => {
+		const refused = [
+			{ name: "Nether", imageUrl: "https://example.com/n.png" }
+		];
+		const fields = await newItem({ dimensions });
+		const created = await editor
+			.post("/editor/downloads/items", fields)
+			.expect(201);
 
-		expect(res.body.error).toContain(
-			"dimensions.0.imageUrl: must start with an allowed image host"
-		);
-		expect(await collection("downloads", "items").countDocuments()).toBe(0);
+		const responses = await Promise.all([
+			editor
+				.post("/editor/downloads/items", {
+					...fields,
+					createId: randomUUID(),
+					dimensions: refused
+				})
+				.expect(400),
+			editor
+				.patch(`/editor/downloads/items/${created.body.id}`, {
+					startingRevision: 1,
+					dimensions: refused
+				})
+				.expect(400)
+		]);
+
+		for (const { body } of responses) {
+			expect(body.error).toContain(
+				"dimensions.0.imageUrl: must start with an allowed image host"
+			);
+		}
+		expect(
+			await collection("downloads", "items").find().toArray()
+		).toMatchObject([{ dimensions }]);
 	});
 });
 
