@@ -99,7 +99,6 @@ export interface DownloadItem {
 	title: string;
 	desc: string;
 	downloadUrl: string;
-	imageUrl: string;
 	/** In the order the editor set; names may repeat. Absent: none. */
 	dimensions?: Dimension[];
 }
@@ -392,7 +391,7 @@ export type DraftSummary = (
 			type: "downloads";
 			fields: Pick<
 				Partial<DownloadItemFields> & DraftOptions,
-				"collection" | "title" | "imageUrl" | "visible"
+				"collection" | "title" | "visible"
 			>;
 			/** How many dimensions it has so far, not the dimensions. */
 			dimensionCount: number;

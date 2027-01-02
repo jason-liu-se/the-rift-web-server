@@ -107,7 +107,6 @@ const downloadShape = z.object({
 	title: requiredText(MAX_DOWNLOAD_TITLE_LENGTH),
 	desc: text(MAX_DOWNLOAD_DESCRIPTION_LENGTH),
 	downloadUrl: webUrl,
-	imageUrl: url,
 	dimensions: dimensionList(dimension).optional(),
 	sortOrder: z.number().int().nullable().optional()
 }) satisfies z.ZodType<DownloadItemFields>;
@@ -233,7 +232,7 @@ export const downloadItemFields = variants(
 	downloadShape,
 	downloadShape.partial(),
 	downloadShape.partial().extend(draftOptions.shape),
-	checkAllImageUrls
+	checkDimensionImageUrls
 );
 export const mapSeasonFields = variants(
 	mapSeasonShape,

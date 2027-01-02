@@ -385,8 +385,7 @@ describe("GET /editor/drafts", () => {
 			collection: "worlds",
 			title: "World",
 			desc: "",
-			downloadUrl: "https://example.com/world.zip",
-			imageUrl: IMAGE
+			downloadUrl: "https://example.com/world.zip"
 		};
 		const { id, draft } = await createDraft({
 			type: "downloads",
@@ -751,8 +750,7 @@ describe("POST /editor/drafts/:id/publish", () => {
 				collection: "art",
 				title: "Pack",
 				desc: "",
-				downloadUrl: "https://example.com/pack.zip",
-				imageUrl: IMAGE
+				downloadUrl: "https://example.com/pack.zip"
 			}
 		],
 		["maps", { season: 1 }]

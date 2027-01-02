@@ -98,7 +98,6 @@ const downloadItem = z.toZod<DownloadItem>()(
 		title: z.string(),
 		desc: z.string(),
 		downloadUrl: z.string(),
-		imageUrl: z.string(),
 		dimensions: optionalDimensions
 	})
 );
@@ -363,7 +362,6 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				fields: downloadItemFields.draft.pick({
 					collection: true,
 					title: true,
-					imageUrl: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),

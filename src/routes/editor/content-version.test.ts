@@ -55,15 +55,13 @@ const ITEM_ROUTERS = {
 			collection: SLUG,
 			title: "t",
 			desc: "d",
-			downloadUrl: "https://example.com/world.zip",
-			imageUrl: IMAGE
+			downloadUrl: "https://example.com/world.zip"
 		},
 		create: {
 			collection: SLUG,
 			title: "t",
 			desc: "d",
-			downloadUrl: "https://example.com/world.zip",
-			imageUrl: IMAGE
+			downloadUrl: "https://example.com/world.zip"
 		},
 		update: { title: "Renamed" }
 	},

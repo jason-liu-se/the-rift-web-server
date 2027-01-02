@@ -774,7 +774,6 @@ describe("download item dimensions", () => {
 			title: "World",
 			desc: "",
 			downloadUrl: "https://example.com/world.zip",
-			imageUrl: IMAGE,
 			...fields
 		};
 	}
@@ -848,8 +847,7 @@ describe("blank text", () => {
 				collection: "art",
 				title: "Pack",
 				desc: "",
-				downloadUrl: "https://example.com/pack.zip",
-				imageUrl: IMAGE
+				downloadUrl: "https://example.com/pack.zip"
 			},
 			{ desc: "" }
 		],

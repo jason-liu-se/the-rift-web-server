@@ -220,7 +220,6 @@ describe("downloadItemFields", () => {
 				title: "World",
 				desc: "",
 				downloadUrl: "ftp://x",
-				imageUrl: IMAGE,
 				sortOrder: 1.5
 			})
 		).toEqual([
