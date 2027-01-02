@@ -3,8 +3,7 @@
 import mongoose, { type PipelineStage, type Types } from "mongoose";
 import { accessGrantModel } from "../models/access-grant-schema.ts";
 import { VISIBLE } from "../models/audit-fields.ts";
-import type { ContentCollection } from "../models/content-collection-schema.ts";
-import type { Dimension } from "../models/dimension-schema.ts";
+import type { GalleryCollection } from "../models/content-collection-schema.ts";
 import { draftModel } from "../models/draft-schema.ts";
 import {
 	CONTENT_VERSION_ID,
@@ -44,7 +43,6 @@ export type WithId<T> = T & { readonly id: string };
 export interface DownloadCollection {
 	readonly name: string;
 	readonly title: string;
-	readonly dimensions?: Dimension[];
 	readonly items: WithId<DownloadItem>[];
 }
 
@@ -110,8 +108,8 @@ function sortedDownloadItems(match: object) {
 	]);
 }
 
-export type CollectionSummary = Pick<
-	ContentCollection,
+export type GalleryCollectionSummary = Pick<
+	GalleryCollection,
 	"slug" | "title" | "dimensions"
 >;
 
@@ -134,7 +132,7 @@ export async function hasPublicDownloadCollection(
 // Every visible gallery, sorted by slug. Unpaginated: there's one per gallery,
 // not per image.
 export async function getPublicGalleryCollections(): Promise<
-	CollectionSummary[]
+	GalleryCollectionSummary[]
 > {
 	return galleryCollectionModel
 		.find(VISIBLE, { _id: 0, slug: 1, title: 1, dimensions: 1 })
@@ -222,7 +220,7 @@ export async function getPublicDownloadCollections(): Promise<
 > {
 	const [collections, items] = await Promise.all([
 		downloadCollectionModel
-			.find(VISIBLE, { _id: 0, slug: 1, title: 1, dimensions: 1 })
+			.find(VISIBLE, { _id: 0, slug: 1, title: 1 })
 			.sort({ slug: 1 })
 			.lean(),
 		sortedDownloadItems(VISIBLE)
@@ -230,10 +228,9 @@ export async function getPublicDownloadCollections(): Promise<
 	// Items of hidden collections have no entry, so they're left out.
 	const itemsBySlug = Map.groupBy(items, (item) => item.collection);
 
-	return collections.map(({ slug, title, dimensions }) => ({
+	return collections.map(({ slug, title }) => ({
 		name: slug,
 		title,
-		dimensions,
 		items: (itemsBySlug.get(slug) ?? []).map(withId)
 	}));
 }

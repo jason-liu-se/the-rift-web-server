@@ -97,7 +97,7 @@ export const CONTENT_TYPES: Readonly<Record<ContentTypeName, ContentType>> = {
 			desc: textSearch("desc")
 		},
 		sort: DOWNLOAD_ITEM_ORDER,
-		summary: [{ $unset: "desc" }],
+		summary: [{ $unset: ["desc", "dimensions"] }],
 		collectionModel: downloadCollectionModel
 	},
 	maps: {

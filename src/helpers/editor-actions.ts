@@ -8,9 +8,8 @@ import type { EditorCollection } from "../contract/api-responses.ts";
 import {
 	EDITOR_SUMMARY_SCHEMAS,
 	type EditorItemBody,
-	editorCollection,
-	parseEditorItem,
-	parseResponse
+	parseEditorCollection,
+	parseEditorItem
 } from "../api/response-schemas.ts";
 import {
 	editorListQuery,
@@ -113,7 +112,7 @@ export function throwUnlessCollectionWritten(
 		case "conflict":
 			throw new ConflictError(
 				`${typeName} collection '${slug}' changed since you read it`,
-				parseResponse(editorCollection, result.current)
+				parseEditorCollection(typeName, result.current)
 			);
 		case "not-found":
 			throw new NotFoundError(`${typeName} collection '${slug}'`);
@@ -131,6 +130,6 @@ export function writtenCollection(
 ): EditorCollection | undefined {
 	throwUnlessCollectionWritten(typeName, slug, result);
 	return (
-		result.collection && parseResponse(editorCollection, result.collection)
+		result.collection && parseEditorCollection(typeName, result.collection)
 	);
 }

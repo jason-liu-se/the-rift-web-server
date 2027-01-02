@@ -9,8 +9,8 @@
 import * as z from "zod";
 import {
 	collectionDraftFields,
-	collectionDraftType,
 	downloadItemFields,
+	galleryCollectionDraftFields,
 	galleryImageFields,
 	mapSeasonFields,
 	newsPostFields
@@ -26,6 +26,7 @@ import type {
 	EditorCollection,
 	EditorDownloadItem,
 	EditorDownloadItemSummary,
+	EditorGalleryCollection,
 	EditorGalleryImage,
 	EditorGalleryTags,
 	EditorMapSeason,
@@ -42,7 +43,10 @@ import type {
 	SessionUser,
 	SiteAnalytics
 } from "../contract/api-responses.ts";
-import type { ContentTypeName } from "../types/editor-content.ts";
+import type {
+	CollectionTypeName,
+	ContentTypeName
+} from "../types/editor-content.ts";
 
 const isoDate = z.date().transform((date) => date.toISOString());
 
@@ -69,15 +73,15 @@ const galleryImage = z.toZod<GalleryImage>()(
 
 const dimension = z.object({ name: z.string(), imageUrl: z.string() });
 
-// Optional: collections and seasons stored before dimensions have none.
-const collectionDimensions = z.array(dimension).optional();
+// Optional: content stored before dimensions has none.
+const optionalDimensions = z.array(dimension).optional();
 
 export const galleryCollections = z.toZod<GalleryCollection[]>()(
 	z.array(
 		z.object({
 			slug: z.string(),
 			title: z.string(),
-			dimensions: collectionDimensions
+			dimensions: optionalDimensions
 		})
 	)
 );
@@ -94,7 +98,8 @@ const downloadItem = z.toZod<DownloadItem>()(
 		title: z.string(),
 		desc: z.string(),
 		downloadUrl: z.string(),
-		imageUrl: z.string()
+		imageUrl: z.string(),
+		dimensions: optionalDimensions
 	})
 );
 
@@ -105,7 +110,6 @@ export const downloadCollections = z.toZod<DownloadCollection[]>()(
 		z.object({
 			name: z.string(),
 			title: z.string(),
-			dimensions: collectionDimensions,
 			items: downloadItems
 		})
 	)
@@ -201,7 +205,7 @@ export const editorNewsPostSummary = z.toZod<EditorNewsPostSummary>()(
 );
 
 export const editorDownloadItemSummary = z.toZod<EditorDownloadItemSummary>()(
-	editorDownloadItem.omit({ desc: true })
+	editorDownloadItem.omit({ desc: true, dimensions: true })
 );
 
 export const editorMapSeasonSummary = z.toZod<EditorMapSeasonSummary>()(
@@ -244,19 +248,42 @@ export function editorPage<T>(item: z.ZodType<T>) {
 	return countResponse.extend({ items: z.array(item) });
 }
 
-export const editorCollection = z.toZod<EditorCollection>()(
-	z.object({
-		slug: z.string(),
-		title: z.string(),
-		dimensions: collectionDimensions,
-		itemCount: z.number().int().min(0),
-		...editorAuditFields
-	})
+const editorCollectionShape = z.object({
+	slug: z.string(),
+	title: z.string(),
+	itemCount: z.number().int().min(0),
+	...editorAuditFields
+});
+
+const editorCollection = z.toZod<EditorCollection>()(editorCollectionShape);
+
+const editorGalleryCollection = z.toZod<EditorGalleryCollection>()(
+	editorCollectionShape.extend({ dimensions: optionalDimensions })
 );
 
-export const editorCollections = z.toZod<EditorCollection[]>()(
-	z.array(editorCollection)
-);
+const EDITOR_COLLECTION_SCHEMAS: Readonly<
+	Record<CollectionTypeName, z.ZodType<EditorCollection>>
+> = {
+	gallery: editorGalleryCollection,
+	downloads: editorCollection
+};
+
+export function parseEditorCollection(
+	typeName: CollectionTypeName,
+	collection: unknown
+): EditorCollection {
+	return parseResponse(EDITOR_COLLECTION_SCHEMAS[typeName], collection);
+}
+
+export function parseEditorCollections(
+	typeName: CollectionTypeName,
+	collections: unknown
+): EditorCollection[] {
+	return parseResponse(
+		z.array(EDITOR_COLLECTION_SCHEMAS[typeName]),
+		collections
+	);
+}
 
 const draftFields = {
 	id: z.string(),
@@ -293,7 +320,12 @@ export const draft = z.toZod<Draft>()(
 			...draftFields
 		}),
 		z.object({
-			type: collectionDraftType,
+			type: z.literal("gallery-collections"),
+			fields: galleryCollectionDraftFields,
+			...draftFields
+		}),
+		z.object({
+			type: z.literal("downloads-collections"),
 			fields: collectionDraftFields,
 			...draftFields
 		})
@@ -345,13 +377,22 @@ export const draftSummaries = z.toZod<DraftSummary[]>()(
 				...draftFields
 			}),
 			z.object({
-				type: collectionDraftType,
-				fields: collectionDraftFields.pick({
+				type: z.literal("gallery-collections"),
+				fields: galleryCollectionDraftFields.pick({
 					slug: true,
 					title: true,
 					visible: true
 				}),
 				dimensionCount: z.number().int().min(0),
+				...draftFields
+			}),
+			z.object({
+				type: z.literal("downloads-collections"),
+				fields: collectionDraftFields.pick({
+					slug: true,
+					title: true,
+					visible: true
+				}),
 				...draftFields
 			})
 		])

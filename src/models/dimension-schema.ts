@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-/** A world of a collection or map season (e.g. the nether), with its image. */
+/** A world of a gallery, download, or map season, with its image. */
 export interface Dimension {
 	readonly name: string;
 	readonly imageUrl: string;

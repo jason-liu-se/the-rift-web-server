@@ -7,8 +7,8 @@ import { DRAFT_TYPE_NAMES } from "../types/editor-content.ts";
 import { collectionSlug, idParams, queryFor } from "./query-schemas.ts";
 import {
 	collectionDraftFields,
-	collectionDraftType,
 	downloadItemFields,
+	galleryCollectionDraftFields,
 	galleryImageFields,
 	mapSeasonFields,
 	newsDate,
@@ -57,7 +57,12 @@ export const draftSaveRequest = z.discriminatedUnion("type", [
 		...saveOptions
 	}),
 	z.object({
-		type: collectionDraftType,
+		type: z.literal("gallery-collections"),
+		fields: galleryCollectionDraftFields,
+		...collectionSaveOptions
+	}),
+	z.object({
+		type: z.literal("downloads-collections"),
 		fields: collectionDraftFields,
 		...collectionSaveOptions
 	})
